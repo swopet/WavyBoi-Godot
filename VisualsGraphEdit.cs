@@ -250,12 +250,24 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		}
 
 		var primitives = AddSubmenu(menu, "Primitives");
-		foreach (var name in nodeList.Primitives.Keys) AddAction(primitives, name, () => AddPrimitive(name, spawnPosition));
-		primitives.AddSeparator();
-		AddList(AddSubmenu(primitives, "Gradient Presets"), GraphIO.List(GraphIO.GradientDir), name => LoadGradientPreset(name, spawnPosition));
+		foreach (var (category, names) in nodeList.GroupedPrimitives())
+		{
+			var submenu = AddSubmenu(primitives, category);
+			foreach (var name in names) AddAction(submenu, name, () => AddPrimitive(name, spawnPosition));
+			// Gradient presets sit with the Gradient primitive
+			if (names.Contains("Gradient"))
+			{
+				submenu.AddSeparator();
+				AddList(AddSubmenu(submenu, "Gradient Presets"), GraphIO.List(GraphIO.GradientDir), name => LoadGradientPreset(name, spawnPosition));
+			}
+		}
 
 		var shaders = AddSubmenu(menu, "Shaders");
-		foreach (var name in nodeList.Shaders.Keys) AddAction(shaders, name, () => AddShader(name, spawnPosition));
+		foreach (var (category, names) in nodeList.GroupedShaders())
+		{
+			var submenu = AddSubmenu(shaders, category);
+			foreach (var name in names) AddAction(submenu, name, () => AddShader(name, spawnPosition));
+		}
 
 		// Modules are Modules
 		var modules = AddSubmenu(menu, "Modules");
