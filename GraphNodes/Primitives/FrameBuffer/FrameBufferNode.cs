@@ -7,8 +7,11 @@ using System;
 /// Two viewports take turns: each frame one captures the input while the other (holding
 /// last frame's capture) is the output, so nothing ever samples the viewport it's drawing.
 /// </summary>
-public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode
+public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode, IDescribedInputs
 {
+	public InputInfo DescribeInput(int port) =>
+		port == 0 ? new InputInfo("Image that comes out one frame later (wire a node's output back in for feedback)") : InputInfo.None;
+
 	private readonly SubViewport[] viewports = new SubViewport[2];
 	private readonly TextureRect[] captures = new TextureRect[2];
 	private int writeIndex = 0;

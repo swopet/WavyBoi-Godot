@@ -19,34 +19,34 @@ public partial class BwSpiral : ShaderNode
         {
             Name = "Gap Size",
             Type = SlotType.Float,
-            ShaderParameterName = "gap_size",
+            ShaderParameterName = "gap_size", Description = "Width of each spiral band, in pixels", Min = 10f, Max = 400f,
             Value = 70.0f + (GD.Randi() % 20) * 5.0f
         };
         spiralCountParameter = new Parameter
         {
             Name = "Spiral Count",
             Type = SlotType.Float,
-            ShaderParameterName = "spiral_count",
+            ShaderParameterName = "spiral_count", Description = "Number of spiral arms", Min = 1f, Max = 8f,
             Value = 3.0f + (GD.Randi() % 2)
         };
         rotationDegreesParameter = new Parameter
         {
             Name = "Rotation Degrees",
             Type = SlotType.Float,
-            ShaderParameterName = "rotation_degrees",
+            ShaderParameterName = "rotation_degrees", Description = "Spiral rotation in degrees (spins on its own unless wired)", Min = 0f, Max = 360f,
             Value = 0.0f
         };
         texture0Parameter = new Parameter
         {
             Name = "Texture 0",
             Type = SlotType.Texture,
-            ShaderParameterName = "texture0"
+            ShaderParameterName = "texture0", Description = "Fills the dark bands (black if unwired)"
         };
         texture1Parameter = new Parameter
         {
             Name = "Texture 1",
             Type = SlotType.Texture,
-            ShaderParameterName = "texture1"
+            ShaderParameterName = "texture1", Description = "Fills the light bands (white if unwired)"
         };
         Parameters = [gapSizeParameter, spiralCountParameter, rotationDegreesParameter, texture0Parameter, texture1Parameter];
         

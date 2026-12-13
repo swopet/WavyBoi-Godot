@@ -4,8 +4,15 @@ using System.Collections.Generic;
 /// <summary>
 /// Inside a Module: whatever is connected to input port N leaves the Module node on output N.
 /// </summary>
-public partial class OutputsNode : GraphNode, IGraphNode
+public partial class OutputsNode : GraphNode, IGraphNode, IDescribedInputs
 {
+	public InputInfo DescribeInput(int port)
+	{
+		if (Module == null || port < 0 || port >= Module.OutputPorts.Count) return InputInfo.None;
+		var p = Module.OutputPorts[port];
+		return new InputInfo(string.IsNullOrWhiteSpace(p.Description) ? $"Leaves the module on its \"{p.Label}\" output" : p.Description);
+	}
+
 	public ModuleNode Module;
 
 	public override void _Ready()

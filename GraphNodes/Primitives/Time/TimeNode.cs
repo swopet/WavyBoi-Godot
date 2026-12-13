@@ -6,8 +6,13 @@ using System.Globalization;
 /// A clock: outputs seconds, advancing by Speed each second. Wire it into animated shaders'
 /// Time inputs to control or sync their animation; Pause freezes it, Reset returns to 0.
 /// </summary>
-public partial class TimeNode : GraphNode, IGraphNode, ISerializableNode
+public partial class TimeNode : GraphNode, IGraphNode, ISerializableNode, IDescribedInputs
 {
+	public InputInfo DescribeInput(int port) =>
+		port == 0 ? new InputInfo("Seconds the clock advances per second (negative runs backwards)", 0, 4) : InputInfo.None;
+
+	public Variant GetCurrentInputValue(int port) => port == 0 ? speed : default;
+
 	private float time = 0.0f;
 	private float speed = 1.0f;
 	private Variant wiredSpeed; // Nil unless the Speed input is wired

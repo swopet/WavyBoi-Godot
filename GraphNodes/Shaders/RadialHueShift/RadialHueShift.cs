@@ -11,10 +11,10 @@ public partial class RadialHueShift : ShaderNode
     {
         Parameters =
         [
-            new Parameter { Name = "Input", Type = SlotType.Texture, ShaderParameterName = "texture0" },
-            new Parameter { Name = "Center X", Type = SlotType.Float, ShaderParameterName = "center_x", Value = 0.5f },
-            new Parameter { Name = "Center Y", Type = SlotType.Float, ShaderParameterName = "center_y", Value = 0.5f },
-            new Parameter { Name = "Offset", Type = SlotType.Float, ShaderParameterName = "offset", Value = 0.0f },
+            new Parameter { Name = "Input", Type = SlotType.Texture, ShaderParameterName = "texture0", Description = "Image to recolor" },
+            new Parameter { Name = "Center X", Type = SlotType.Float, ShaderParameterName = "center_x", Description = "Center of the hue wheel (0 left, 1 right)", Min = 0f, Max = 1f, Value = 0.5f },
+            new Parameter { Name = "Center Y", Type = SlotType.Float, ShaderParameterName = "center_y", Description = "Center of the hue wheel (0 top, 1 bottom)", Min = 0f, Max = 1f, Value = 0.5f },
+            new Parameter { Name = "Offset", Type = SlotType.Float, ShaderParameterName = "offset", Description = "Hue rotation added everywhere, in degrees", Min = 0f, Max = 360f, Value = 0.0f },
         ];
         base._Ready();
     }

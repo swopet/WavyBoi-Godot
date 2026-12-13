@@ -11,10 +11,10 @@ public partial class MappedHueShift : ShaderNode
     {
         Parameters =
         [
-            new Parameter { Name = "Source", Type = SlotType.Texture, ShaderParameterName = "texture0" },
-            new Parameter { Name = "Hue Map", Type = SlotType.Texture, ShaderParameterName = "texture1" },
-            new Parameter { Name = "Amount", Type = SlotType.Float, ShaderParameterName = "amount", Value = 1.0f },
-            new Parameter { Name = "Offset", Type = SlotType.Float, ShaderParameterName = "offset", Value = 0.0f },
+            new Parameter { Name = "Source", Type = SlotType.Texture, ShaderParameterName = "texture0", Description = "Image to recolor" },
+            new Parameter { Name = "Hue Map", Type = SlotType.Texture, ShaderParameterName = "texture1", Description = "Each pixel's hue sets the shift there (greys shift nothing)" },
+            new Parameter { Name = "Amount", Type = SlotType.Float, ShaderParameterName = "amount", Description = "Multiplies the Hue Map's shift", Min = 0f, Max = 2f, Value = 1.0f },
+            new Parameter { Name = "Offset", Type = SlotType.Float, ShaderParameterName = "offset", Description = "Hue shift added everywhere, in degrees", Min = 0f, Max = 360f, Value = 0.0f },
         ];
         base._Ready();
     }

@@ -21,6 +21,7 @@ public partial class InputsNode : GraphNode, IGraphNode
 		{
 			OnRange = (index, min, max, step) => Module != null && Module.SetPortRange(index, min, max, step),
 			OnRename = (index, label) => Module != null && Module.RenamePort(true, index, label),
+			OnDescribe = (index, text) => Module?.SetPortDescription(true, index, text),
 			OnDelete = index => Module?.RemoveInputPort(index),
 			OnAdd = type => Module?.AddInputPort(type),
 			AddText = "+ Add Input",
@@ -41,6 +42,7 @@ internal static class ModulePortRows
 	{
 		public Func<int, float, float, float, bool> OnRange;
 		public Func<int, string, bool> OnRename;
+		public Action<int, string> OnDescribe;
 		public Action<int> OnDelete;
 		public Action<SlotType> OnAdd;
 		public string AddText = "+ Add";
@@ -110,7 +112,28 @@ internal static class ModulePortRows
 		row.AddChild(delete);
 		row.AddChild(nameEdit);
 		if (isInputsNode && port.IsNumeric && editing.OnRange != null) AddRangeFields(row, port, index, editing.OnRange);
+		if (editing.OnDescribe != null) AddDescriptionField(row, port, index, editing.OnDescribe);
 		return row;
+	}
+
+	/// <summary>Optional tooltip text for the port, shown when hovering it on the Module node.</summary>
+	private static void AddDescriptionField(HBoxContainer row, ModulePort port, int index, Action<int, string> onDescribe)
+	{
+		var field = new LineEdit
+		{
+			Text = port.Description,
+			PlaceholderText = "tooltip…",
+			TooltipText = string.IsNullOrWhiteSpace(port.Description) ? "Tooltip: what this input does (optional)" : port.Description,
+			CustomMinimumSize = new Vector2(150, 0),
+		};
+		void Commit()
+		{
+			onDescribe(index, field.Text);
+			field.TooltipText = field.Text.Trim() == "" ? "Tooltip: what this input does (optional)" : field.Text.Trim();
+		}
+		field.TextSubmitted += _ => Commit();
+		field.FocusExited += Commit;
+		row.AddChild(field);
 	}
 
 	private static void AddRangeFields(HBoxContainer row, ModulePort port, int index, Func<int, float, float, float, bool> onRangeEdited)

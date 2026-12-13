@@ -70,10 +70,12 @@
 		},
 		"inputs": [
 			{
+				"description": "Image to recolor",
 				"label": "Input",
 				"type": 2
 			},
 			{
+				"description": "Center of the hue wheel (0 left, 1 right)",
 				"label": "Center X",
 				"max": 1.0,
 				"min": 0.0,
@@ -81,6 +83,7 @@
 				"type": 1
 			},
 			{
+				"description": "Center of the hue wheel (0 top, 1 bottom)",
 				"label": "Center Y",
 				"max": 1.0,
 				"min": 0.0,
@@ -88,6 +91,7 @@
 				"type": 1
 			},
 			{
+				"description": "Hue rotation added everywhere, in degrees",
 				"label": "Offset (deg)",
 				"max": 360.0,
 				"min": 0.0,

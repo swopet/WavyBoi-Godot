@@ -69,14 +69,17 @@
 		},
 		"inputs": [
 			{
+				"description": "Image to recolor",
 				"label": "Source",
 				"type": 2
 			},
 			{
+				"description": "Each pixel's hue sets the shift there (greys shift nothing)",
 				"label": "Hue Map",
 				"type": 2
 			},
 			{
+				"description": "Multiplies the Hue Map's shift",
 				"label": "Amount",
 				"max": 2.0,
 				"min": 0.0,
@@ -84,6 +87,7 @@
 				"type": 1
 			},
 			{
+				"description": "Hue shift added everywhere, in degrees",
 				"label": "Offset (deg)",
 				"max": 360.0,
 				"min": 0.0,

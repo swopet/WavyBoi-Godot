@@ -174,10 +174,12 @@
 		},
 		"inputs": [
 			{
+				"description": "Image whose brightness sets the hex pattern",
 				"label": "Image",
 				"type": 2
 			},
 			{
+				"description": "Softens the Image before patterning, in pixels",
 				"label": "Blur Radius",
 				"max": 30.0,
 				"min": 0.0,
@@ -185,6 +187,7 @@
 				"type": 1
 			},
 			{
+				"description": "Side of the smallest hexes, in pixels",
 				"label": "Min Size",
 				"max": 40.0,
 				"min": 1.0,
@@ -192,6 +195,7 @@
 				"type": 1
 			},
 			{
+				"description": "Number of hex subdivision levels",
 				"label": "Steps",
 				"max": 12.0,
 				"min": 1.0,
@@ -199,6 +203,7 @@
 				"type": 0
 			},
 			{
+				"description": "Line thickness, in pixels",
 				"label": "Line Width",
 				"max": 20.0,
 				"min": 0.0,
@@ -206,6 +211,7 @@
 				"type": 1
 			},
 			{
+				"description": "Softness of the line edges, in pixels",
 				"label": "Line Fade",
 				"max": 40.0,
 				"min": 0.0,
@@ -213,6 +219,7 @@
 				"type": 1
 			},
 			{
+				"description": "Brightness curve before patterning (above 1 darkens midtones)",
 				"label": "Gamma",
 				"max": 4.0,
 				"min": 0.10000000149011612,
@@ -220,6 +227,7 @@
 				"type": 1
 			},
 			{
+				"description": "Line color: 0 black, 1 white, 2 Image, 3 unblurred Image",
 				"label": "Color 0",
 				"max": 3.0,
 				"min": 0.0,
@@ -227,6 +235,7 @@
 				"type": 0
 			},
 			{
+				"description": "Background: 0 black, 1 white, 2 Image, 3 unblurred Image",
 				"label": "Color 1",
 				"max": 3.0,
 				"min": 0.0,
@@ -234,6 +243,7 @@
 				"type": 0
 			},
 			{
+				"description": "Pattern follows 0 luminance or 1 brightness",
 				"label": "Control",
 				"max": 1.0,
 				"min": 0.0,
@@ -241,6 +251,7 @@
 				"type": 0
 			},
 			{
+				"description": "1 or 0 flips which areas get dense lines",
 				"label": "Invert",
 				"max": 1.0,
 				"min": 0.0,

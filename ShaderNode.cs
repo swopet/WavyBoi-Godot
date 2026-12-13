@@ -11,6 +11,11 @@ public class Parameter
 	public Variant Value = default; // The value of the parameter, which can be of various types depending on the SlotType
 	public bool Updated = false; // Flag to track if the parameter has been updated since the last shader parameter update
 
+	// Tooltip: what the input does, and (numeric inputs) the suggested range
+	public string Description;
+	public float? Min;
+	public float? Max;
+
     public Parameter()
     {
     }
@@ -18,7 +23,7 @@ public class Parameter
 }
 
 [Tool]
-public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode
+public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode, IDescribedInputs
 {
 	private NodePath _previewPanelPath;
 	[Export] public NodePath PreviewPanelPath
@@ -117,6 +122,13 @@ public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, I
 	/// <summary>Current value of the parameter on an input port (Nil if unset).</summary>
 	public Variant GetParameterValue(int inputPort) =>
 		Parameters != null && inputPort >= 0 && inputPort < Parameters.Length ? Parameters[inputPort].Value : default;
+
+	public virtual InputInfo DescribeInput(int port) =>
+		Parameters != null && port >= 0 && port < Parameters.Length
+			? new InputInfo(Parameters[port].Description, Parameters[port].Min, Parameters[port].Max)
+			: InputInfo.None;
+
+	public Variant GetCurrentInputValue(int port) => GetParameterValue(port);
 
 	public Parameter[] GetParameters()
 	{

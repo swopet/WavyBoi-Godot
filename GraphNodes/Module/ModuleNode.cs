@@ -9,6 +9,8 @@ public class ModulePort
 {
 	public SlotType Type;
 	public string Label;
+	/// <summary>Optional tooltip text: what this port does.</summary>
+	public string Description = "";
 
 	// Numeric (Float/Integer) inputs only: allowed range, and the step knob values snap to
 	public float Min = 0.0f;
@@ -80,7 +82,7 @@ public class ModulePort
 /// A node that holds its own graph. Data arriving on input N comes out of the inner Inputs node's
 /// port N; data arriving on the inner Outputs node's port N leaves on output N.
 /// </summary>
-public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode
+public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode, IDescribedInputs
 {
 	public VisualsGraphEdit InnerGraph { get; private set; }
 	public InputsNode Inputs { get; private set; }
@@ -311,6 +313,40 @@ public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, I
 		return true;
 	}
 
+	/// <summary>Set a port's tooltip description (from the Inputs/Outputs node's field).</summary>
+	public void SetPortDescription(bool input, int index, string description)
+	{
+		var ports = input ? InputPorts : OutputPorts;
+		if (index >= 0 && index < ports.Count) ports[index].Description = description.Trim();
+	}
+
+	public InputInfo DescribeInput(int port)
+	{
+		if (port < 0 || port >= InputPorts.Count) return InputInfo.None;
+		var p = InputPorts[port];
+		return p.IsNumeric ? new InputInfo(p.Description, p.Min, p.Max) : new InputInfo(p.Description);
+	}
+
+	/// <summary>
+	/// The value an input has now: what was last sent in, or else the value of whatever it drives
+	/// inside (so an unwired input reports the inner node's own setting).
+	/// </summary>
+	public Variant GetCurrentInputValue(int port)
+	{
+		var value = GetInputValue(port);
+		if (value.VariantType != Variant.Type.Nil || InnerGraph == null || Inputs == null) return value;
+		foreach (Dictionary c in InnerGraph.GetConnectionList())
+		{
+			if ((StringName)c["from_node"] != Inputs.Name || (int)c["from_port"] != port) continue;
+			if (InnerGraph.GetNodeOrNull((string)(StringName)c["to_node"]) is IDescribedInputs inner)
+			{
+				value = inner.GetCurrentInputValue((int)c["to_port"]);
+				if (value.VariantType != Variant.Type.Nil) return value;
+			}
+		}
+		return default;
+	}
+
 	/// <summary>Set a numeric input's allowed range and step (from the Inputs node's fields).</summary>
 	public bool SetPortRange(int index, float min, float max, float step)
 	{
@@ -349,6 +385,7 @@ public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, I
 		foreach (var port in ports)
 		{
 			var entry = new Dictionary { ["type"] = (int)port.Type, ["label"] = port.Label };
+			if (!string.IsNullOrWhiteSpace(port.Description)) entry["description"] = port.Description;
 			if (port.IsNumeric)
 			{
 				entry["min"] = port.Min;
@@ -367,6 +404,7 @@ public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, I
 			.Select(d =>
 			{
 				var port = ModulePort.Create((SlotType)(int)d["type"], (string)d["label"]);
+				if (d.ContainsKey("description")) port.Description = (string)d["description"];
 				// Files from before ranges existed get the defaults
 				if (d.ContainsKey("min") && d.ContainsKey("max") && d.ContainsKey("step"))
 					port.TrySetRange((float)d["min"], (float)d["max"], (float)d["step"]);

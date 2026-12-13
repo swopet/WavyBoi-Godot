@@ -105,10 +105,12 @@
 		},
 		"inputs": [
 			{
+				"description": "Image to reflect",
 				"label": "Input",
 				"type": 2
 			},
 			{
+				"description": "Magnification of the reflected image",
 				"label": "Zoom",
 				"max": 4.0,
 				"min": 0.10000000149011612,
@@ -116,6 +118,7 @@
 				"type": 1
 			},
 			{
+				"description": "Number of mirror segments",
 				"label": "Reflections",
 				"max": 16.0,
 				"min": 1.0,
@@ -123,6 +126,7 @@
 				"type": 1
 			},
 			{
+				"description": "Pattern rotation, in radians",
 				"label": "Rotation (radians)",
 				"max": 3.1415998935699463,
 				"min": -3.1415998935699463,
@@ -130,6 +134,7 @@
 				"type": 1
 			},
 			{
+				"description": "Point in the input the reflections pivot on (0 left, 1 right)",
 				"label": "Sample Center X",
 				"max": 1.0,
 				"min": 0.0,
@@ -137,6 +142,7 @@
 				"type": 1
 			},
 			{
+				"description": "Point in the input the reflections pivot on (0 top, 1 bottom)",
 				"label": "Sample Center Y",
 				"max": 1.0,
 				"min": 0.0,
@@ -144,6 +150,7 @@
 				"type": 1
 			},
 			{
+				"description": "Where on screen the pattern is centered (0 left, 1 right)",
 				"label": "Offset Center X",
 				"max": 1.0,
 				"min": 0.0,
@@ -151,6 +158,7 @@
 				"type": 1
 			},
 			{
+				"description": "Where on screen the pattern is centered (0 top, 1 bottom)",
 				"label": "Offset Center Y",
 				"max": 1.0,
 				"min": 0.0,
@@ -158,6 +166,7 @@
 				"type": 1
 			},
 			{
+				"description": "1 keeps only the centered circle (outside is transparent)",
 				"label": "Circle Mode",
 				"max": 1.0,
 				"min": 0.0,

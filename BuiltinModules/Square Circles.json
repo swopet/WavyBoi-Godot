@@ -93,10 +93,12 @@
 		},
 		"inputs": [
 			{
+				"description": "Brightness sets how much trail shows (oscillates if unwired)",
 				"label": "Mask",
 				"type": 2
 			},
 			{
+				"description": "Animation time in seconds",
 				"label": "Time (s)",
 				"max": 100000.0,
 				"min": 0.0,
@@ -104,6 +106,7 @@
 				"type": 1
 			},
 			{
+				"description": "Animation speed while Time is unwired (1 = normal)",
 				"label": "Speed",
 				"max": 4.0,
 				"min": 0.0,
@@ -111,6 +114,7 @@
 				"type": 1
 			},
 			{
+				"description": "Audio level that enlarges the rings (wire an Audio Band)",
 				"label": "Bass",
 				"max": 1.0,
 				"min": 0.0,

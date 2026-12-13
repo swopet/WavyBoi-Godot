@@ -1,8 +1,11 @@
 using Godot;
 using System;
 
-public partial class IntegerNode : GraphNode , IGraphNode, ISerializableNode
+public partial class IntegerNode : GraphNode , IGraphNode, ISerializableNode, IDescribedInputs
 {
+    // Its own input just overrides the value, so right-clicking it creates nothing
+    public InputInfo DescribeInput(int port) => port == 0 ? new InputInfo("Sets this value from another node") : InputInfo.None;
+
     int value = 0;
     [Export] public LineEdit lineEdit;
     public override void _Ready()

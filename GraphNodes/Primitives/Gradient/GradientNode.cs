@@ -2,8 +2,13 @@ using Godot;
 using System;
 using System.Linq;
 
-public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode
+public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, IDescribedInputs
 {
+    public InputInfo DescribeInput(int port) =>
+        port >= 0 && port < colorHBoxes.Length
+            ? new InputInfo(port == 0 ? "First color (left end of the gradient)" : port == colorHBoxes.Length - 1 ? "Last color (right end of the gradient)" : $"Color {port + 1} along the gradient")
+            : InputInfo.None;
+
     [Export] public Gradient gradient;
     [Export] public GradientTexture2D gradientTexture;
     private int bands;

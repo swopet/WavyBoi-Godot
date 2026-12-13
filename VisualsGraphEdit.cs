@@ -331,6 +331,7 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 	{
 		if (Engine.IsEditorHint() || !IsVisibleInTree()) return;
 		if (@event is InputEventMouseButton { Pressed: true }) ReleaseStuckPanKey();
+		if (HandleInputPortEvent(@event)) return;
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, ShiftPressed: true, CtrlPressed: false } click) return;
 		var clicked = GetChildren().OfType<GraphNode>()
 			// Full transform (not GetGlobalRect) so the hit test respects the graph's zoom
@@ -504,6 +505,7 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			var first = incoming.First(c => (c.From, c.FromPort) == source);
 			var target = GetNode<GraphNode>((string)first.To);
 			var port = ModulePort.Create((SlotType)target.GetInputPortType(first.ToPort), PortLabel(target, first.ToPort, true));
+			port.Description = (target as IDescribedInputs)?.DescribeInput(first.ToPort).Description ?? "";
 			// Feeding a module input: keep its range rather than clamping to the 0-1 default
 			if (target is ModuleNode targetModule && first.ToPort < targetModule.InputPorts.Count)
 			{

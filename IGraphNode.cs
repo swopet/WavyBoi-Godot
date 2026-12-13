@@ -39,3 +39,23 @@ public interface ISerializableNode
 	Godot.Collections.Dictionary Save();
 	void Load(Godot.Collections.Dictionary data);
 }
+
+/// <summary>What an input does, shown as its tooltip; Min/Max is the suggested range of a numeric input.</summary>
+public readonly record struct InputInfo(string Description, float? Min = null, float? Max = null)
+{
+	public static readonly InputInfo None = new(null);
+	public bool IsEmpty => string.IsNullOrWhiteSpace(Description) && Min == null;
+}
+
+/// <summary>
+/// Implemented by graph nodes that can say what their inputs do (for tooltips) and what value an
+/// input currently has (so right-clicking an empty input can create a primitive holding that value).
+/// Ports are input port indices, as in IGraphNode.SetInputData.
+/// </summary>
+public interface IDescribedInputs
+{
+	InputInfo DescribeInput(int port);
+
+	/// <summary>The value the input uses right now (Nil if unknown or not a plain value).</summary>
+	Variant GetCurrentInputValue(int port) => default;
+}

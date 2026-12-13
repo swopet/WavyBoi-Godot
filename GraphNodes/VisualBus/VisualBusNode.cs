@@ -12,8 +12,11 @@ struct BusData
 	public float CalculatedWeight;
 }
 
-public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode
+public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode, IDescribedInputs
 {
+	public InputInfo DescribeInput(int port) =>
+		port >= 0 && port < buses.Length ? new InputInfo($"Image for bus {port + 1}, faded into the output by its weight") : InputInfo.None;
+
 	[Signal]
 	public delegate void BusDeletedEventHandler(int index);
 	

@@ -18,27 +18,27 @@ public partial class BwGrid : ShaderNode
         {
             Name = "Cell Size",
             Type = SlotType.Float,
-            ShaderParameterName = "cell_size",
+            ShaderParameterName = "cell_size", Description = "Checker square size, in pixels", Min = 10f, Max = 400f,
             Value = 70.0f + (GD.Randi() % 20) * 5.0f
         };
         cellRotationDegreesParameter = new Parameter
         {
             Name = "Cell Rotation Degrees",
             Type = SlotType.Float,
-            ShaderParameterName = "cell_rotation_degrees",
+            ShaderParameterName = "cell_rotation_degrees", Description = "Grid rotation in degrees (spins on its own unless wired)", Min = 0f, Max = 360f,
             Value = 0.0f
         };
         texture0Parameter = new Parameter
         {
             Name = "Texture 0",
             Type = SlotType.Texture,
-            ShaderParameterName = "texture0"
+            ShaderParameterName = "texture0", Description = "Fills the dark squares (black if unwired)"
         };
         texture1Parameter = new Parameter
         {
             Name = "Texture 1",
             Type = SlotType.Texture,
-            ShaderParameterName = "texture1"
+            ShaderParameterName = "texture1", Description = "Fills the light squares (white if unwired)"
         };
         Parameters = [cellSizeParameter, cellRotationDegreesParameter, texture0Parameter, texture1Parameter];
         

@@ -13,13 +13,13 @@ public partial class BwGradient : ShaderNode
         {
             Name = "Original Texture",
             Type = SlotType.Texture,
-            ShaderParameterName = "textureOriginal"
+            ShaderParameterName = "textureOriginal", Description = "Image recolored by its brightness"
         };
         gradientTextureParameter = new Parameter
         {
             Name = "Gradient Texture",
             Type = SlotType.Texture,
-            ShaderParameterName = "textureGradient"
+            ShaderParameterName = "textureGradient", Description = "Gradient that brightness maps onto (dark = left end)"
         };
         Parameters = [originalTextureParameter, gradientTextureParameter];
         
