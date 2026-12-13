@@ -6,8 +6,10 @@ using System;
 /// (math angles: 0° = right, counter-clockwise positive), leaving the gap at the bottom.
 /// Drag up/down or scroll to turn; hold Shift for fine control.
 /// </summary>
-public partial class KnobNode : GraphNode, IGraphNode, ISerializableNode
+public partial class KnobNode : GraphNode, IGraphNode, ISerializableNode, INormalizedOutput
 {
+	public bool IsNormalizedOutput(int port) => port == 0;
+
 	public const float StartAngleDegrees = 260.0f;
 	public const float EndAngleDegrees = -80.0f;
 	private const float DragPixelsForFullTurn = 200.0f;

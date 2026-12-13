@@ -513,8 +513,8 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 				port.TrySetRange(inner.Min, inner.Max, inner.Step);
 			}
 			// Otherwise widen the range to fit the value flowing in now, so collapsing changes nothing.
-			// Knobs output 0-1 already, which the default range maps one-to-one.
-			else if (port.IsNumeric && GetNode(source.From.ToString()) is not KnobNode)
+			// 0-1 signals (knobs, audio levels, LFOs) already fit the default range, which maps them one-to-one.
+			else if (port.IsNumeric && !INormalizedOutput.IsNormalized(GetNode(source.From.ToString()), source.FromPort))
 			{
 				Variant current = (GetNode(source.From.ToString()) as IGraphNode)?.GetOutputData(source.FromPort) ?? default;
 				if (current.VariantType is not (Variant.Type.Float or Variant.Type.Int) && target is ShaderNode shader)
@@ -787,9 +787,18 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		// Texture feedback loops (including a node into itself) would make a SubViewport sample itself
 		if (WouldCreateCycle(fromNode, toNode)) return;
 
+		// Inputs that can't be wired together (Period / Frequency): connecting one unwires the others
+		var exclusive = (GetNodeOrNull((string)toNode) as IExclusiveInputs)?.ExclusiveWith((int)toSlot).ToHashSet() ?? new HashSet<int>();
 		// Check if the destination port already has a connection
 		foreach (Godot.Collections.Dictionary connection in GetConnectionList())
 		{
+			int connectedPort = (int)connection["to_port"];
+			if ((StringName)connection["to_node"] == toNode && exclusive.Contains(connectedPort))
+			{
+				DisconnectNode((StringName)connection["from_node"], (int)connection["from_port"], toNode, connectedPort);
+				(GetNode((string)toNode) as IGraphNode)?.SetInputData(connectedPort, default);
+				continue;
+			}
 			if ((StringName)connection["to_node"] == toNode && (int)connection["to_port"] == (int)toSlot)
 			{
 				// Remove the old connection first
@@ -911,8 +920,8 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 
             // Get output from source and pass to destination
             Variant outputData = fromNode.GetOutputData(fromSlot);
-            // Module inputs map a knob's 0-1 onto their range, and clamp everything else
-            if (toNode is ModuleNode module) module.SetInput(toSlot, outputData, fromKnob: fromNode is KnobNode);
+            // Module inputs map a 0-1 signal (knob, audio level, LFO...) onto their range, and clamp everything else
+            if (toNode is ModuleNode module) module.SetInput(toSlot, outputData, normalized: INormalizedOutput.IsNormalized(fromNode, fromSlot));
             else toNode.SetInputData(toSlot, outputData);
         }
     }

@@ -59,3 +59,23 @@ public interface IDescribedInputs
 	/// <summary>The value the input uses right now (Nil if unknown or not a plain value).</summary>
 	Variant GetCurrentInputValue(int port) => default;
 }
+
+/// <summary>
+/// Nodes with inputs that can't be wired together (e.g. Period and Frequency): connecting one
+/// removes the wires into the others.
+/// </summary>
+public interface IExclusiveInputs
+{
+	System.Collections.Generic.IEnumerable<int> ExclusiveWith(int port);
+}
+
+/// <summary>
+/// Nodes whose outputs are normalized 0-1 signals (knobs, audio levels, LFOs). Module inputs map
+/// such a signal onto their range instead of clamping it.
+/// </summary>
+public interface INormalizedOutput
+{
+	bool IsNormalizedOutput(int port);
+
+	public static bool IsNormalized(object node, int port) => node is INormalizedOutput n && n.IsNormalizedOutput(port);
+}

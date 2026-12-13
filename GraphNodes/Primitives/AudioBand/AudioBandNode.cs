@@ -7,8 +7,10 @@ using System.Globalization;
 /// spectrum display), for audio-reactive wiring. Defaults to bass (20-150 Hz). Rises
 /// instantly and falls back smoothly, like the spectrum bars.
 /// </summary>
-public partial class AudioBandNode : GraphNode, IGraphNode, ISerializableNode
+public partial class AudioBandNode : GraphNode, IGraphNode, ISerializableNode, INormalizedOutput
 {
+	public bool IsNormalizedOutput(int port) => port == 0;
+
 	private const float FallSpeed = 2.5f; // full scale per second
 	private float lowHz = 20.0f;
 	private float highHz = 150.0f;

@@ -14,6 +14,9 @@ public partial class Spectrum : PanelContainer
 	private static readonly Color BarColor = new Color(0.2f, 0.6f, 1.0f);
 
 	private AudioEffectSpectrumAnalyzerInstance spectrum_analyzer;
+
+	/// <summary>Loudness (and later onset/beat) analysis shared by the audio nodes.</summary>
+	public AudioAnalyzer Analyzer { get; private set; }
 	private float binWidthHz = 1.0f;
 
 	private Control bars;
@@ -26,6 +29,8 @@ public partial class Spectrum : PanelContainer
 
 	public override void _Ready()
 	{
+		Analyzer = new AudioAnalyzer { Name = "AudioAnalyzer" };
+		AddChild(Analyzer);
 		int spectrum_index = AudioServer.GetBusIndex("Spectrum");
 		if (spectrum_index >= 0)
 		{
@@ -77,6 +82,7 @@ public partial class Spectrum : PanelContainer
 	{
 		MaxMagnitude = 0.0001f;
 		normalizeTimeLeft = NormalizeDuration;
+		Analyzer?.Normalize(NormalizeDuration);
 	}
 
 	/// <summary>

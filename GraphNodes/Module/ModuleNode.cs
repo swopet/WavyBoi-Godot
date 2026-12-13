@@ -63,14 +63,15 @@ public class ModulePort
 	}
 
 	/// <summary>
-	/// A knob's 0-1 is mapped onto the range and snapped to the step; any other number is clamped.
+	/// A normalized 0-1 signal (knob, audio level, LFO) is mapped onto the range and snapped to the
+	/// step; any other number is clamped.
 	/// Non-numeric data passes through.
 	/// </summary>
-	public Variant Apply(Variant data, bool fromKnob)
+	public Variant Apply(Variant data, bool normalized)
 	{
 		if (!IsNumeric || data.VariantType is not (Variant.Type.Float or Variant.Type.Int)) return data;
 		float value = (float)data;
-		float result = fromKnob
+		float result = normalized
 			? Mathf.Clamp(Min + Mathf.Round(Mathf.Clamp(value, 0.0f, 1.0f) * (Max - Min) / Step) * Step, Min, Max)
 			: Mathf.Clamp(value, Min, Max);
 		// Explicit Variants: "cond ? int : float" would promote the int to a float
@@ -356,10 +357,10 @@ public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, I
 		return true;
 	}
 
-	/// <summary>Store incoming data for an input, mapped (from a knob) or clamped to its range.</summary>
-	public void SetInput(int index, Variant data, bool fromKnob)
+	/// <summary>Store incoming data for an input, mapped (from a 0-1 signal) or clamped to its range.</summary>
+	public void SetInput(int index, Variant data, bool normalized)
 	{
-		if (index >= 0 && index < inputValues.Length) inputValues[index] = InputPorts[index].Apply(data, fromKnob);
+		if (index >= 0 && index < inputValues.Length) inputValues[index] = InputPorts[index].Apply(data, normalized);
 	}
 
 	public Variant GetInputValue(int index) => index >= 0 && index < inputValues.Length ? inputValues[index] : default;
@@ -372,7 +373,7 @@ public partial class ModuleNode : GraphNode, IGraphNode, IResolutionDependent, I
 	Variant IGraphNode.GetOutputData(int outputSlot) =>
 		outputSlot >= 0 && outputSlot < outputValues.Length ? outputValues[outputSlot] : default;
 
-	void IGraphNode.SetInputData(int inputSlot, Variant data) => SetInput(inputSlot, data, fromKnob: false);
+	void IGraphNode.SetInputData(int inputSlot, Variant data) => SetInput(inputSlot, data, normalized: false);
 
 	public void SetResolution(Vector2I resolution)
 	{
