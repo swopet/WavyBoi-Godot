@@ -1,0 +1,97 @@
+{
+	"data": {
+		"graph": {
+			"connections": [
+				{
+					"from": "Inputs",
+					"from_port": 0,
+					"to": "MotionExtract",
+					"to_port": 0
+				},
+				{
+					"from": "Inputs",
+					"from_port": 1,
+					"to": "MotionExtract",
+					"to_port": 1
+				},
+				{
+					"from": "Inputs",
+					"from_port": 2,
+					"to": "MotionExtract",
+					"to_port": 2
+				},
+				{
+					"from": "MotionExtract",
+					"from_port": 0,
+					"to": "Outputs",
+					"to_port": 0
+				}
+			],
+			"nodes": [
+				{
+					"name": "Inputs",
+					"position": [
+						220.0,
+						40.0
+					],
+					"type": "ModuleInputs"
+				},
+				{
+					"data": {
+						"parameters": {
+							"Blend Mode": 0,
+							"Frames Back": 5
+						},
+						"preview_visible": true
+					},
+					"name": "MotionExtract",
+					"position": [
+						1000.0,
+						40.0
+					],
+					"type": "Shader/MotionExtract"
+				},
+				{
+					"name": "Outputs",
+					"position": [
+						1400.0,
+						40.0
+					],
+					"type": "ModuleOutputs"
+				}
+			]
+		},
+		"inputs": [
+			{
+				"description": "Video to pull motion out of",
+				"label": "Source",
+				"type": 2
+			},
+			{
+				"description": "How many frames back to compare against",
+				"label": "Frames Back",
+				"max": 60.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "0 Add, 1 Subtract, 2 Difference, 3 Multiply, 4 Screen, 5 Overlay, 6 Lighten, 7 Darken",
+				"label": "Blend Mode",
+				"max": 7.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			}
+		],
+		"name": "Motion Extraction",
+		"outputs": [
+			{
+				"label": "Output",
+				"type": 2
+			}
+		]
+	},
+	"name": "Motion Extraction",
+	"version": 1
+}

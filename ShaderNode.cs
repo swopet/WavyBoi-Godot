@@ -73,7 +73,7 @@ public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, I
 		return GetNode<PanelContainer>(PreviewPanelPath).GetChild(0).GetChild(0) as SubViewport;
 	}
 
-	public void SetResolution(Vector2I resolution)
+	public virtual void SetResolution(Vector2I resolution)
 	{
 		GetPreviewSubViewport().Size = resolution;
 		_shaderMaterial?.SetShaderParameter("viewport_size", resolution);

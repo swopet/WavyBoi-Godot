@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/HexDither/HexDither.tscn" id="17_hexdither"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/RadialHueShift/RadialHueShift.tscn" id="18_radialhueshift"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/MappedHueShift/MappedHueShift.tscn" id="19_mappedhueshift"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/MotionExtract/MotionExtract.tscn" id="20_motionextract"]
 
 [resource]
 script = ExtResource("1_2enai")
@@ -47,7 +48,8 @@ Shaders = Dictionary[String, PackedScene]({
 "SquareCircles": ExtResource("16_squarecircles"),
 "HexDither": ExtResource("17_hexdither"),
 "RadialHueShift": ExtResource("18_radialhueshift"),
-"MappedHueShift": ExtResource("19_mappedhueshift")
+"MappedHueShift": ExtResource("19_mappedhueshift"),
+"MotionExtract": ExtResource("20_motionextract")
 })
 VisualBus = ExtResource("6_m1t5t")
 metadata/_custom_type_script = "uid://mypf6o30ugla"
