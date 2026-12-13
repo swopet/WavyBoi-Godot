@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/MappedHueShift/MappedHueShift.tscn" id="19_mappedhueshift"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/MotionExtract/MotionExtract.tscn" id="20_motionextract"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Video/VideoNode.tscn" id="21_video"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Primitives/VideoGlitch/VideoGlitchNode.tscn" id="22_videoglitch"]
 
 [resource]
 script = ExtResource("1_2enai")
@@ -35,7 +36,8 @@ Primitives = Dictionary[String, PackedScene]({
 "Integer": ExtResource("3_fk33g"),
 "Knob": ExtResource("7_knob"),
 "Time": ExtResource("11_time"),
-"Video": ExtResource("21_video")
+"Video": ExtResource("21_video"),
+"Video Glitch": ExtResource("22_videoglitch")
 })
 Shaders = Dictionary[String, PackedScene]({
 "BwGradient": ExtResource("5_jx1wh"),

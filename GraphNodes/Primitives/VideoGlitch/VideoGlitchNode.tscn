@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://GraphNodes/Primitives/VideoGlitch/VideoGlitchNode.cs" id="1_vglitch"]
+
+[node name="VideoGlitchNode" type="GraphNode"]
+title = "Video Glitch"
+script = ExtResource("1_vglitch")
