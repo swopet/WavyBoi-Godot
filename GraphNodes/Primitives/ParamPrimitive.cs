@@ -92,14 +92,42 @@ public abstract partial class ParamPrimitive : GraphNode, IGraphNode, ISerializa
 			OutputValues[i] = def.Type == SlotType.Integer ? Variant.From(0) : Variant.From(0.0f);
 		}
 		BuildExtraRows();
+		BuildParamRows();
+		UpdateReadouts();
+	}
+
+	private readonly System.Collections.Generic.List<Control> paramRows = new();
+
+	private void BuildParamRows()
+	{
 		foreach (var p in Params)
 		{
-			AddChild(ParamRow(p));
+			var row = ParamRow(p);
+			AddChild(row);
+			paramRows.Add(row);
 			int slot = GetChildCount() - 1;
 			SetSlotEnabledLeft(slot, true);
 			SetSlotTypeLeft(slot, (int)(p.IsWholeNumber ? SlotType.Integer : SlotType.Float));
 		}
-		UpdateReadouts();
+	}
+
+	/// <summary>
+	/// Replace the param rows after Params changed (for nodes whose inputs vary). Wires into the
+	/// node aren't touched: remap them with VisualsGraphEdit.RemapInputPorts.
+	/// </summary>
+	protected void RebuildParamRows()
+	{
+		if (!IsNodeReady()) return; // _Ready builds them
+		// Clear every slot before removing any row: removing shifts the indices of the rest
+		foreach (var row in paramRows) ClearSlot(row.GetIndex());
+		foreach (var row in paramRows)
+		{
+			RemoveChild(row);
+			row.QueueFree();
+		}
+		paramRows.Clear();
+		BuildParamRows();
+		ResetSize(); // shrink when inputs go away
 	}
 
 	private Control ParamRow(NumberParam p)

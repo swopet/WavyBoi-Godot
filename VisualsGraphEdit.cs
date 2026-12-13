@@ -712,6 +712,22 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 	/// A port was removed from a node: drop its connections (clearing the inputs they fed)
 	/// and move connections on later ports down by one so they stay on the same port.
 	/// </summary>
+	/// <summary>
+	/// Move the wires into a node's inputs after its inputs changed: map(old port) gives the new
+	/// port, or -1 to drop the wire.
+	/// </summary>
+	public void RemapInputPorts(StringName node, System.Func<int, int> map)
+	{
+		var affected = GetConnections().Where(c => c.To == node).ToList();
+		foreach (var c in affected) DisconnectNode(c.From, c.FromPort, c.To, c.ToPort);
+		foreach (var c in affected)
+		{
+			int port = map(c.ToPort);
+			if (port >= 0) ConnectNode(c.From, c.FromPort, c.To, port);
+		}
+		ReorderNodesByConnections();
+	}
+
 	public void RemovePortConnections(StringName node, int port, bool isInput)
 	{
 		var affected = GetConnections()
