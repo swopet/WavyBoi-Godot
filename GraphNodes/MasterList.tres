@@ -35,6 +35,7 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Arithmetic/MultiplyNode.tscn" id="30_multiply"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Arithmetic/DivideNode.tscn" id="31_divide"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Formula/FormulaNode.tscn" id="32_formula"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Scene/SceneNode.tscn" id="33_scene"]
 
 [resource]
 script = ExtResource("1_2enai")
@@ -57,7 +58,8 @@ Primitives = Dictionary[String, PackedScene]({
 "Subtract": ExtResource("29_subtract"),
 "Multiply": ExtResource("30_multiply"),
 "Divide": ExtResource("31_divide"),
-"Formula": ExtResource("32_formula")
+"Formula": ExtResource("32_formula"),
+"Scene": ExtResource("33_scene")
 })
 Shaders = Dictionary[String, PackedScene]({
 "BwGradient": ExtResource("5_jx1wh"),
