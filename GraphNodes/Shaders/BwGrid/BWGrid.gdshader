@@ -7,6 +7,8 @@ uniform bool use_texture0;
 uniform sampler2D texture1;
 uniform bool use_texture1;
 uniform float fade_pixels = 2.0;
+#include "res://GraphNodes/Shaders/ColorBlend.gdshaderinc"
+
 
 void vertex() {
 	// Called for every vertex the material is visible on.
@@ -37,8 +39,8 @@ void fragment() {
 	
 	// Lerp between current cell color and opposite color based on edge proximity
 	float fade = smoothstep(0.0, fade_width, edge_dist);
-	vec4 half_bw = mix(color0, color1, 0.5);
-	vec4 color = mix(half_bw, bw, fade);
+	vec4 half_bw = blend_colors(color0, color1, 0.5);
+	vec4 color = blend_colors(half_bw, bw, fade);
 	
 	// Called for every pixel the material is visible on.
 	COLOR.rgba = color;

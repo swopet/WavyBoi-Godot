@@ -48,7 +48,7 @@ public partial class BwSpiral : ShaderNode
             Type = SlotType.Texture,
             ShaderParameterName = "texture1", Description = "Fills the light bands (white if unwired)"
         };
-        Parameters = [gapSizeParameter, spiralCountParameter, rotationDegreesParameter, texture0Parameter, texture1Parameter];
+        Parameters = [gapSizeParameter, spiralCountParameter, rotationDegreesParameter, texture0Parameter, texture1Parameter, new Parameter { Name = "Blend Space", Type = SlotType.Integer, ShaderParameterName = "blend_space", Description = "How colours blend: 0 OKLab (even), 1 HSV (round the hue wheel), 2 RGB (straight mix, the old look)", Min = 0f, Max = 2f, Value = 0 }];
         
         // Randomize rotation speed between -1.0x and 1.0x the default
         rotationSpeed = defaultRotationSpeed * (GD.Randf() * 2.0f - 1.0f);

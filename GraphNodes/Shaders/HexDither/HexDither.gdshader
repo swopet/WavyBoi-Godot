@@ -19,6 +19,8 @@ uniform int color0 = 3;
 uniform int color1 = 0;
 uniform int control = 1;        // 0 luminance, 1 brightness
 uniform int invert = 1;
+#include "res://GraphNodes/Shaders/ColorBlend.gdshaderinc"
+
 
 const float SQRT_3 = 1.73205080757;
 const float HALF_SQRT_3 = 0.86602540378;
@@ -186,5 +188,5 @@ void fragment()
 	float val = hex_grid(p, clamp(prog, 0.0, 1.0), max(min_size, 0.5), num_steps);
 	vec4 col0 = pick_color(color0, input_color, second_color);
 	vec4 col1 = pick_color(color1, input_color, second_color);
-	COLOR = mix(col0, col1, smoothstep(line_width / 2.0, line_width / 2.0 + line_fade, val));
+	COLOR = blend_colors(col0, col1, smoothstep(line_width / 2.0, line_width / 2.0 + line_fade, val));
 }

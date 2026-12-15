@@ -205,6 +205,8 @@ public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, I
 		var values = (Godot.Collections.Dictionary)data["parameters"];
 		foreach (var param in Parameters)
 		{
+			// Saved before colour blends defaulted to OKLab: keep the plain RGB look it was made with
+			if (param.Name == "Blend Space" && !values.ContainsKey(param.Name)) { param.Value = 2; continue; }
 			if (!values.ContainsKey(param.Name)) continue;
 			switch (param.Type)
 			{

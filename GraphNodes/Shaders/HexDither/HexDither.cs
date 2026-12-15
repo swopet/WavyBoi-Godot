@@ -23,6 +23,7 @@ public partial class HexDither : ShaderNode
             new Parameter { Name = "Color 1", Type = SlotType.Integer, ShaderParameterName = "color1", Description = "Background: 0 black, 1 white, 2 Input, 3 Color Texture", Min = 0f, Max = 3f, Value = 0 },
             new Parameter { Name = "Control", Type = SlotType.Integer, ShaderParameterName = "control", Description = "Pattern follows 0 luminance or 1 brightness", Min = 0f, Max = 1f, Value = 1 },
             new Parameter { Name = "Invert", Type = SlotType.Integer, ShaderParameterName = "invert", Description = "1 or 0 flips which areas get dense lines", Min = 0f, Max = 1f, Value = 1 },
+            new Parameter { Name = "Blend Space", Type = SlotType.Integer, ShaderParameterName = "blend_space", Description = "How colours blend: 0 OKLab (even), 1 HSV (round the hue wheel), 2 RGB (straight mix, the old look)", Min = 0f, Max = 2f, Value = 0 },
         ];
         base._Ready();
     }
