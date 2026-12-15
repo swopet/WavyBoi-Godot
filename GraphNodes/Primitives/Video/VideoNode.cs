@@ -1,14 +1,44 @@
 using Godot;
 using System;
+using System.Linq;
 
 /// <summary>
 /// Plays a video file and outputs its frames as a texture. Decoding runs in an ffmpeg process
 /// (see FfmpegVideoDecoder), off Godot's main thread, so it plays anything ffmpeg reads
 /// (.mp4, .mov, .mkv, .ogv, ...) at the file's own resolution. Needs ffmpeg and ffprobe on PATH.
 /// Playback follows the node's own clock; if decoding falls behind, it slows down rather than skipping.
+/// Speed, Start and Length (typed or wired) set the playback rate and the part of the file that
+/// plays and loops.
 /// </summary>
-public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
+public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode, IDescribedInputs
 {
+	/// <summary>A number typed into the node or wired in.</summary>
+	protected sealed class PlaybackParam
+	{
+		public string Name;     // label and save key
+		public string Tooltip;
+		public float Default, Min, Max;
+		public float Value;
+		public Variant Wired;   // Nil unless an input is connected
+		public LineEdit Field;
+		public bool IsWired => Wired.VariantType is Variant.Type.Float or Variant.Type.Int;
+		public float Effective => IsWired ? (float)Wired : Value;
+	}
+
+	private readonly PlaybackParam speedParam = new() { Name = "Speed", Default = 1, Min = 0, Max = 4, Tooltip = "Playback rate: 1 = normal, 0.5 = half speed, 2 = double (0 holds the frame)" };
+	private readonly PlaybackParam startParam = new() { Name = "Start (s)", Default = 0, Min = 0, Max = 60, Tooltip = "Seconds into the file where playback (and each loop) starts" };
+	private readonly PlaybackParam lengthParam = new() { Name = "Length (s)", Default = 0, Min = 0, Max = 60, Tooltip = "Seconds to play from Start before looping (0 = to the end of the file)" };
+	private PlaybackParam[] playbackParams;
+	private int firstPlaybackPort = -1; // input port of Speed: after any inputs a subclass adds
+	private (double Start, double Length) sentRange;
+
+	/// <summary>Playback rate (never negative).</summary>
+	public float Speed => Mathf.Max(0, speedParam.Effective);
+	/// <summary>Seconds into the file where playback and each loop start.</summary>
+	public float RangeStart => Mathf.Max(0, startParam.Effective);
+	/// <summary>Seconds that play from RangeStart before looping (0 = to the end).</summary>
+	public float RangeLength => Mathf.Max(0, lengthParam.Effective);
+
 	private TextureRect preview;
 	private Label fileLabel;
 	private CheckButton pauseButton;
@@ -23,7 +53,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 	private long shownSerial = -1;   // serial of the frame on screen, -1 before the first
 	private string shownError;
 	/// <summary>Seconds into the file of the frame on screen.</summary>
-	protected double ShownTime { get; private set; }
+	public double ShownTime { get; private set; }
 	/// <summary>The loaded file (absolute path), or "".</summary>
 	protected string VideoPath => path;
 	/// <summary>True once the external programs this node runs have been found.</summary>
@@ -45,6 +75,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 	{
 		Title = "Video";
 		BuildBaseUI();
+		BuildPlaybackRows();
 		RequireTools();
 	}
 
@@ -85,7 +116,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 		AddChild(preview);
 
 		var fileRow = new HBoxContainer();
-		var openButton = new Button { Text = "Open…", TooltipText = "Choose a video file" };
+		var openButton = new Button { Text = "Open…", TooltipText = OpenTooltip };
 		openButton.Pressed += ShowOpenDialog;
 		fileLabel = new Label
 		{
@@ -95,6 +126,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 			SizeFlagsHorizontal = SizeFlags.ExpandFill,
 		};
 		fileRow.AddChild(openButton);
+		RecentFiles.AddMenu(fileRow, RecentKind, OpenChosen);
 		fileRow.AddChild(fileLabel);
 		AddChild(fileRow);
 
@@ -109,6 +141,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 		};
 		var restartButton = new Button { Text = "Restart", TooltipText = "Play from the beginning" };
 		restartButton.Pressed += Restart;
+		restartButton.TooltipText = "Play from Start";
 		controls.AddChild(pauseButton);
 		controls.AddChild(loopButton);
 		controls.AddChild(restartButton);
@@ -118,19 +151,77 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 		SetSlotTypeRight(0, (int)SlotType.Texture);
 	}
 
+	/// <summary>
+	/// Rows for Speed, Start and Length, each with an input. Call after any input rows a subclass
+	/// adds, so its ports keep their numbers.
+	/// </summary>
+	protected void BuildPlaybackRows()
+	{
+		playbackParams = [speedParam, startParam, lengthParam];
+		int firstRow = GetChildCount();
+		firstPlaybackPort = Enumerable.Range(0, firstRow).Count(IsSlotEnabledLeft);
+		foreach (var param in playbackParams)
+		{
+			param.Value = param.Default;
+			var row = new HBoxContainer();
+			row.AddChild(new Label { Text = param.Name, CustomMinimumSize = new Vector2(70, 0), TooltipText = param.Tooltip });
+			param.Field = new LineEdit
+			{
+				CustomMinimumSize = new Vector2(64, 0),
+				Alignment = HorizontalAlignment.Center,
+				SelectAllOnFocus = true,
+				TooltipText = param.Tooltip + " (wire a Float in to drive it)",
+			};
+			var p = param;
+			p.Field.TextSubmitted += _ => CommitField(p);
+			p.Field.FocusExited += () => CommitField(p);
+			row.AddChild(p.Field);
+			AddChild(row);
+			ShowValue(p);
+		}
+		for (int i = 0; i < playbackParams.Length; i++)
+		{
+			SetSlotEnabledLeft(firstRow + i, true);
+			SetSlotTypeLeft(firstRow + i, (int)SlotType.Float);
+		}
+	}
+
+	private static void ShowValue(PlaybackParam p) =>
+		p.Field.Text = p.Effective.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+	private static void CommitField(PlaybackParam p)
+	{
+		if (float.TryParse(p.Field.Text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float value) && float.IsFinite(value))
+			p.Value = Mathf.Max(0, value);
+		ShowValue(p); // shows the wired value if one is connected
+	}
+
+	/// <summary>Which recent-files list this node's Open button uses.</summary>
+	protected virtual string RecentKind => RecentFiles.Video;
+	protected virtual string OpenTooltip => "Choose a video file";
+	protected virtual string OpenDialogTitle => "Open Video";
+	protected virtual string[] OpenDialogFilters => ["*.mp4, *.mov, *.m4v, *.mkv, *.webm, *.avi, *.ogv ; Video files", "* ; All files"];
+
+	/// <summary>A file chosen by hand (dialog or Recent): load it and remember it.</summary>
+	private void OpenChosen(string file)
+	{
+		LoadVideo(file);
+		if (FileAccess.FileExists(file)) RecentFiles.Add(RecentKind, file);
+	}
+
 	private void ShowOpenDialog()
 	{
 		var dialog = new FileDialog
 		{
-			Title = "Open Video",
+			Title = OpenDialogTitle,
 			FileMode = FileDialog.FileModeEnum.OpenFile,
 			Access = FileDialog.AccessEnum.Filesystem,
-			Filters = ["*.mp4, *.mov, *.m4v, *.mkv, *.webm, *.avi, *.ogv ; Video files", "* ; All files"],
+			Filters = OpenDialogFilters,
 			UseNativeDialog = true,
 		};
 		string dir = path != "" ? path.GetBaseDir() : lastDir;
 		if (dir != "") dialog.CurrentDir = dir;
-		dialog.FileSelected += file => LoadVideo(file);
+		dialog.FileSelected += OpenChosen;
 		dialog.VisibilityChanged += () =>
 		{
 			if (!dialog.Visible) dialog.QueueFree();
@@ -172,7 +263,8 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 		StartDecoder();
 	}
 
-	public void Restart() => RestartAt(0);
+	/// <summary>Play from Start.</summary>
+	public void Restart() => RestartAt(RangeStart);
 
 	/// <summary>Start the file over from a time in seconds (keeps showing the current frame until the first new one).</summary>
 	protected void RestartAt(double seconds)
@@ -182,21 +274,26 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 		StartDecoder(seconds);
 	}
 
-	private void StartDecoder(double startSeconds = 0)
+	private void StartDecoder(double? startSeconds = null)
 	{
-		decoder = CreateDecoder(ProjectSettings.GlobalizePath(path), Loop, startSeconds);
+		double start = startSeconds ?? RangeStart;
+		sentRange = (RangeStart, RangeLength);
+		decoder = CreateDecoder(ProjectSettings.GlobalizePath(path), Loop, start, sentRange.Start, sentRange.Length);
 		clock = 0;
 		shownSerial = -1;
 		shownError = null;
 		if (decoder == null) return;
-		ShownTime = startSeconds;
+		ShownTime = start;
 		fileLabel.Text = path.GetFile();
 		fileLabel.TooltipText = path;
 	}
 
-	/// <summary>Make the decoder for a file (null if it can't be played; show why with ShowError).</summary>
-	protected virtual FfmpegVideoDecoder CreateDecoder(string file, bool loop, double startSeconds) =>
-		new FfmpegVideoDecoder(file, loop, startSeconds: startSeconds);
+	/// <summary>
+	/// Make the decoder for a file (null if it can't be played; show why with ShowError). It plays
+	/// from startSeconds, then loops the range from rangeStart for rangeLength seconds (0 = to the end).
+	/// </summary>
+	protected virtual FfmpegVideoDecoder CreateDecoder(string file, bool loop, double startSeconds, double rangeStart, double rangeLength) =>
+		new FfmpegVideoDecoder(file, loop, startSeconds: startSeconds, rangeStart: rangeStart, rangeLength: rangeLength);
 
 	/// <summary>Show a problem on the node (file label and tooltips).</summary>
 	protected void ShowError(string message)
@@ -221,8 +318,14 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 			shownError = decoder.Error;
 			ShowError(shownError);
 		}
+		var range = (Start: (double)RangeStart, Length: (double)RangeLength);
+		if (range != sentRange)
+		{
+			sentRange = range;
+			decoder.SetRange(range.Start, range.Length);
+		}
 		// The clock starts with the first frame, so start-up time isn't skipped over
-		if (!Paused && shownSerial >= 0) clock += delta;
+		if (!Paused && shownSerial >= 0) clock += delta * Speed;
 		double fps = decoder.Fps > 0 ? decoder.Fps : 30.0;
 		long due = shownSerial < 0 ? 0 : (long)Math.Floor(clock * fps);
 
@@ -266,16 +369,55 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode
 	public virtual Variant GetOutputData(int outputSlot) =>
 		outputSlot == 0 && texture != null ? texture : default;
 
-	public virtual void SetInputData(int inputSlot, Variant data)
+	private PlaybackParam PlaybackParamAt(int port)
 	{
+		int i = port - firstPlaybackPort;
+		return firstPlaybackPort >= 0 && playbackParams != null && i >= 0 && i < playbackParams.Length ? playbackParams[i] : null;
 	}
 
-	public virtual Godot.Collections.Dictionary Save() => new() { ["path"] = path, ["paused"] = Paused, ["loop"] = Loop };
+	public virtual void SetInputData(int inputSlot, Variant data)
+	{
+		var p = PlaybackParamAt(inputSlot);
+		if (p == null) return;
+		bool wasWired = p.IsWired;
+		p.Wired = data.VariantType is Variant.Type.Float or Variant.Type.Int ? data : default;
+		if ((p.IsWired || wasWired) && !p.Field.HasFocus())
+		{
+			string text = p.Effective.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+			if (p.Field.Text != text) p.Field.Text = text;
+		}
+	}
+
+	public virtual InputInfo DescribeInput(int port) =>
+		PlaybackParamAt(port) is PlaybackParam p ? new InputInfo(p.Tooltip, p.Min, p.Max) : InputInfo.None;
+
+	public virtual Variant GetCurrentInputValue(int port) =>
+		PlaybackParamAt(port) is PlaybackParam p ? p.Effective : default;
+
+	public virtual Godot.Collections.Dictionary Save()
+	{
+		var data = new Godot.Collections.Dictionary { ["path"] = path, ["paused"] = Paused, ["loop"] = Loop };
+		if (playbackParams != null)
+		{
+			data["speed"] = speedParam.Value;
+			data["range_start"] = startParam.Value;
+			data["range_length"] = lengthParam.Value;
+		}
+		return data;
+	}
 
 	public virtual void Load(Godot.Collections.Dictionary data)
 	{
 		if (data.ContainsKey("loop")) Loop = (bool)data["loop"];
 		if (data.ContainsKey("paused")) Paused = (bool)data["paused"];
-		if (data.ContainsKey("path")) LoadVideo((string)data["path"]);
+		if (playbackParams != null)
+		{
+			foreach (var (key, p) in new[] { ("speed", speedParam), ("range_start", startParam), ("range_length", lengthParam) })
+			{
+				if (data.ContainsKey(key)) p.Value = Mathf.Max(0, (float)data[key]);
+				ShowValue(p);
+			}
+		}
+		if (data.ContainsKey("path")) LoadVideo((string)data["path"]); // last, so it starts with these settings
 	}
 }

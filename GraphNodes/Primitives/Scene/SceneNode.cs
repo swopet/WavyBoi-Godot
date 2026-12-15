@@ -73,6 +73,7 @@ public partial class SceneNode : GraphNode, IGraphNode, ISerializableNode, IReso
 		reloadButton.Pressed += () => { if (path != "") LoadFile(path, scenePath); };
 		fileLabel = new Label { Text = "(none)", ClipText = true, CustomMinimumSize = new Vector2(120, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		fileRow.AddChild(openButton);
+		RecentFiles.AddMenu(fileRow, RecentFiles.Scene, file => OpenWithConsent(file));
 		fileRow.AddChild(reloadButton);
 		fileRow.AddChild(fileLabel);
 		fileBox.AddChild(fileRow);
@@ -148,14 +149,18 @@ public partial class SceneNode : GraphNode, IGraphNode, ISerializableNode, IReso
 	/// <summary>Opening a file by hand: warn once per file, since its scripts get full access.</summary>
 	private void OpenWithConsent(string file)
 	{
-		if (!ConfirmScripts || trustedFiles.Contains(file)) { LoadFile(file); return; }
+		void Open()
+		{
+			if (LoadFile(file)) RecentFiles.Add(RecentFiles.Scene, file);
+		}
+		if (!ConfirmScripts || trustedFiles.Contains(file)) { Open(); return; }
 		var confirm = new ConfirmationDialog
 		{
 			Title = "Run this scene?",
 			DialogText = $"{file.GetFile()} may contain scripts, which run with full access to this computer.\nOnly open scenes from sources you trust.",
 			OkButtonText = "Open",
 		};
-		confirm.Confirmed += () => { trustedFiles.Add(file); LoadFile(file); };
+		confirm.Confirmed += () => { trustedFiles.Add(file); Open(); };
 		confirm.VisibilityChanged += () => { if (!confirm.Visible) confirm.QueueFree(); };
 		GetTree().Root.AddChild(confirm);
 		confirm.PopupCentered();

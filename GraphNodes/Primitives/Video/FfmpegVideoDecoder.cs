@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 
@@ -66,22 +67,35 @@ public sealed class FfmpegVideoDecoder : IDisposable
 	// Processes still running (the current pass and the one waiting to take over for a loop)
 	private readonly System.Collections.Generic.List<Process> live = new();
 	private readonly Func<VideoInfo, VideoInfo> outputSize;
-	private readonly Func<VideoInfo, double, PipelineStage[]> pipeline;
+	private readonly Func<VideoInfo, double, double, PipelineStage[]> pipeline;
 	private readonly double startSeconds;
+	private readonly string[] inputArgs;
+
+	// The part of the file that plays: from rangeStart, for rangeLength seconds (0 = to the end)
+	private readonly object rangeLock = new();
+	private double rangeStart, rangeLength;
 
 	/// <param name="outputSize">Size/rate of the delivered frames, from the file's own (default: the same).</param>
-	/// <param name="pipeline">Stages for one pass, given the output info and the start time in seconds (default: one ffmpeg).</param>
-	/// <param name="startSeconds">Where the first pass starts; loops start from 0.</param>
+	/// <param name="pipeline">
+	/// Stages for one pass, given the output info, the start time and how many seconds to play
+	/// (0 = to the end) (default: one ffmpeg).
+	/// </param>
+	/// <param name="startSeconds">Where the first pass starts; loops start from the range start.</param>
+	/// <param name="inputArgs">ffmpeg/ffprobe input arguments (default: "-i", file), e.g. for an image sequence.</param>
 	public FfmpegVideoDecoder(string file, bool loop,
 		Func<VideoInfo, VideoInfo> outputSize = null,
-		Func<VideoInfo, double, PipelineStage[]> pipeline = null,
-		double startSeconds = 0)
+		Func<VideoInfo, double, double, PipelineStage[]> pipeline = null,
+		double startSeconds = 0,
+		string[] inputArgs = null,
+		double rangeStart = 0, double rangeLength = 0)
 	{
 		File = file;
 		Loop = loop;
 		this.outputSize = outputSize ?? (info => info);
 		this.pipeline = pipeline ?? DefaultPipeline;
 		this.startSeconds = Math.Max(0, startSeconds);
+		this.inputArgs = inputArgs ?? ["-i", file];
+		SetRange(rangeStart, rangeLength);
 		worker = new Thread(Run) { IsBackground = true, Name = $"Video decode: {Path.GetFileName(file)}" };
 		worker.Start();
 	}
@@ -103,6 +117,28 @@ public sealed class FfmpegVideoDecoder : IDisposable
 	}
 
 	public bool HasQueuedFrames => !frames.IsEmpty;
+
+	/// <summary>
+	/// Play only from start for length seconds (0 = to the end). Takes effect at once if
+	/// playback is outside the new range, otherwise when the range next loops.
+	/// </summary>
+	public void SetRange(double start, double length)
+	{
+		lock (rangeLock)
+		{
+			rangeStart = Math.Max(0, start);
+			rangeLength = Math.Max(0, length);
+		}
+	}
+
+	public (double Start, double Length) Range
+	{
+		get { lock (rangeLock) return (rangeStart, rangeLength); }
+	}
+
+	/// <summary>Seconds a pass from `from` should play to stay within the range (0 = to the end).</summary>
+	private static double LengthFrom(double from, (double Start, double Length) range) =>
+		range.Length <= 0 ? 0 : Math.Max(0, range.Start + range.Length - from);
 
 	public void Recycle(VideoFrame frame)
 	{
@@ -149,42 +185,71 @@ public sealed class FfmpegVideoDecoder : IDisposable
 		Pass pass = null, next = null;
 		try
 		{
-			var info = outputSize(Probe(File));
+			var info = outputSize(Probe(inputArgs));
 			Fps = info.Fps;
 			long serial = 0;
+			var range = Range;
 			double passStart = startSeconds;
-			pass = StartPass(info, passStart);
+			// A start outside the range plays the range instead
+			if (passStart < range.Start || (range.Length > 0 && passStart >= range.Start + range.Length)) passStart = range.Start;
+			pass = StartPass(info, passStart, LengthFrom(passStart, range));
+			(double Start, double Length) nextRange = default;
+			int emptyPasses = 0;
 			while (!cancel.IsCancellationRequested)
 			{
 				long before = serial;
 				var stdout = pass.Output;
 				int frameBytes = info.Width * info.Height * 4;
+				bool pastEnd = false, beforeStart = false;
 				while (!cancel.IsCancellationRequested)
 				{
 					// Start the next pass early: it decodes its first frame and waits, so a loop has no gap
-					if (Loop && next == null && serial > before) next = StartPass(info, 0);
+					if (Loop && next == null && serial > before)
+					{
+						nextRange = Range;
+						next = StartPass(info, nextRange.Start, nextRange.Length);
+					}
 					if (!pool.TryTake(out var buffer) || buffer.Length != frameBytes) buffer = new byte[frameBytes];
-					if (!ReadExactly(stdout, buffer)) { pool.Add(buffer); break; } // end of file
+					if (!ReadExactly(stdout, buffer)) { pool.Add(buffer); break; } // end of file (or of the range)
 					freeSlots.Wait(cancel.Token);
 					frames.Enqueue(new VideoFrame { Data = buffer, Width = info.Width, Height = info.Height, Serial = serial, Time = passStart + (serial - before) / info.Fps });
 					serial++;
+
+					// The range moved: stop this pass if the next frame would be outside it
+					range = Range;
+					double nextTime = passStart + (serial - before) / info.Fps;
+					pastEnd = range.Length > 0 && nextTime >= range.Start + range.Length - 1e-6;
+					// (a Start moving later only jumps once this pass has played a moment, so a wired, moving Start doesn't restart ffmpeg every frame)
+					beforeStart = nextTime < range.Start - 0.5 / info.Fps && serial - before >= info.Fps / 4;
+					if (pastEnd || beforeStart) break;
 				}
-				string errors = EndPass(pass);
+				bool cut = pastEnd || beforeStart;
+				string errors = EndPass(pass, kill: cut);
 				pass = null;
 				if (cancel.IsCancellationRequested) return;
-				if (serial == before)
+				// No frames at all, or twice running, means there's nothing to play. A single empty pass
+				// after others can happen when the range changes right at the end of a loop.
+				if (serial == before && (serial == 0 || ++emptyPasses >= 2))
 				{
-					Error = string.IsNullOrWhiteSpace(errors) ? "the decoder produced no frames" : errors.Trim();
+					Error = string.IsNullOrWhiteSpace(errors) ? "nothing to play (is the start past the end of the file?)" : errors.Trim();
 					return;
 				}
-				if (!Loop)
+				if (serial > before) emptyPasses = 0;
+				if (!Loop && !beforeStart)
 				{
 					Ended = true;
 					return;
 				}
-				pass = next ?? StartPass(info, 0);
+				// The pass started early is only good if the range hasn't changed since
+				range = Range;
+				if (next != null && nextRange != range)
+				{
+					EndPass(next, kill: true);
+					next = null;
+				}
+				pass = next ?? StartPass(info, range.Start, range.Length);
 				next = null;
-				passStart = 0;
+				passStart = range.Start;
 			}
 		}
 		catch (OperationCanceledException) { }
@@ -199,7 +264,16 @@ public sealed class FfmpegVideoDecoder : IDisposable
 		}
 	}
 
-	private PipelineStage[] DefaultPipeline(VideoInfo info, double start)
+	/// <summary>Input arguments for one pass: seek to start, read length seconds (0 = to the end).</summary>
+	public string[] SeekInputArgs(double start, double length)
+	{
+		var args = new System.Collections.Generic.List<string> { "-ss", start.ToString("0.###", CultureInfo.InvariantCulture) };
+		if (length > 0) args.AddRange(["-t", length.ToString("0.###", CultureInfo.InvariantCulture)]);
+		args.AddRange(inputArgs);
+		return args.ToArray();
+	}
+
+	private PipelineStage[] DefaultPipeline(VideoInfo info, double start, double length)
 	{
 		string fps = info.Fps.ToString("0.######", CultureInfo.InvariantCulture);
 		return
@@ -212,8 +286,7 @@ public sealed class FfmpegVideoDecoder : IDisposable
 				[
 					"-hide_banner", "-loglevel", "error", "-nostdin",
 					"-hwaccel", "auto",
-					"-ss", start.ToString("0.###", CultureInfo.InvariantCulture),
-					"-i", File,
+					.. SeekInputArgs(start, length),
 					"-an", "-sn", "-dn",
 					// Constant frame rate and exact size, so frame N is at N / fps and every frame is the same size
 					"-vf", $"fps={fps},scale={info.Width}:{info.Height}",
@@ -223,9 +296,9 @@ public sealed class FfmpegVideoDecoder : IDisposable
 		];
 	}
 
-	private Pass StartPass(VideoInfo info, double start)
+	private Pass StartPass(VideoInfo info, double start, double length)
 	{
-		var stages = pipeline(info, start);
+		var stages = pipeline(info, start, length);
 		var pass = new Pass();
 		try
 		{
@@ -323,7 +396,7 @@ public sealed class FfmpegVideoDecoder : IDisposable
 		return true;
 	}
 
-	private static VideoInfo Probe(string file)
+	private static VideoInfo Probe(string[] inputArgs)
 	{
 		var start = new ProcessStartInfo
 		{
@@ -337,8 +410,8 @@ public sealed class FfmpegVideoDecoder : IDisposable
 		{
 			"-v", "error", "-select_streams", "v:0",
 			"-show_entries", "stream=width,height,r_frame_rate,avg_frame_rate:stream_side_data=rotation",
-			"-of", "json", file,
-		}) start.ArgumentList.Add(arg);
+			"-of", "json",
+		}.Concat(inputArgs)) start.ArgumentList.Add(arg);
 
 		Process p;
 		try { p = Process.Start(start); }

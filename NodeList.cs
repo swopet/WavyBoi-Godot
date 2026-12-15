@@ -21,7 +21,7 @@ public partial class NodeList : Resource
         ("Audio", ["Audio Band", "Loudness", "Onset", "Beat Clock"]),
         ("Math", ["Add", "Subtract", "Multiply", "Divide", "Math", "Map Range", "Cis", "Formula"]),
         ("Routing", ["Mux", "Register"]),
-        ("Images & Video", ["Gradient", "Video", "Video Glitch", "Scene", "Frame Buffer"]),
+        ("Images & Video", ["Gradient", "Video", "Video Glitch", "Image Sequence", "Scene", "Frame Buffer"]),
     ];
 
     /// <summary>Submenus of the Shaders menu, like PrimitiveCategories.</summary>

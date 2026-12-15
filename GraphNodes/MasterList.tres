@@ -31,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/BeatClock/BeatClockNode.tscn" id="35_beatclock"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Mux/MuxNode.tscn" id="36_mux"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Register/RegisterNode.tscn" id="37_register"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Primitives/ImageSequence/ImageSequenceNode.tscn" id="38_imageseq"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/MapRange/MapRangeNode.tscn" id="25_maprange"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Math/MathNode.tscn" id="26_math"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Cis/CisNode.tscn" id="27_cis"]
@@ -59,6 +60,7 @@ Primitives = Dictionary[String, PackedScene]({
 "Beat Clock": ExtResource("35_beatclock"),
 "Mux": ExtResource("36_mux"),
 "Register": ExtResource("37_register"),
+"Image Sequence": ExtResource("38_imageseq"),
 "Map Range": ExtResource("25_maprange"),
 "Math": ExtResource("26_math"),
 "Cis": ExtResource("27_cis"),

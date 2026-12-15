@@ -13,7 +13,7 @@ using System.Linq;
 /// every frame, and each has a Float input so knobs, Time or Audio Band nodes can drive it.
 /// Refresh restarts the chain at the current position, which starts from a clean keyframe.
 /// </summary>
-public partial class VideoGlitchNode : VideoNode, IDescribedInputs
+public partial class VideoGlitchNode : VideoNode
 {
 	private sealed class GlitchParam
 	{
@@ -112,6 +112,7 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 			SetSlotEnabledLeft(FirstParamChild + i, true);
 			SetSlotTypeLeft(FirstParamChild + i, (int)SlotType.Float);
 		}
+		BuildPlaybackRows(); // after the glitch inputs, so saved wires keep their ports
 		RequireTools();
 	}
 
@@ -143,18 +144,19 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 		RestartAt(ShownTime);
 	}
 
-	public InputInfo DescribeInput(int port) =>
+	public override InputInfo DescribeInput(int port) =>
 		port >= 0 && port < glitchParams.Length
 			? new InputInfo(glitchParams[port].Tooltip, glitchParams[port].Min, glitchParams[port].Max)
-			: InputInfo.None;
+			: base.DescribeInput(port);
 
-	public Variant GetCurrentInputValue(int port) =>
-		port >= 0 && port < glitchParams.Length ? glitchParams[port].Effective : default;
+	public override Variant GetCurrentInputValue(int port) =>
+		port >= 0 && port < glitchParams.Length ? glitchParams[port].Effective : base.GetCurrentInputValue(port);
 
 	public override void SetInputData(int inputSlot, Variant data)
 	{
-		// Input slots are numbered among enabled left slots, which are exactly the parameter rows
-		if (inputSlot < 0 || inputSlot >= glitchParams.Length) return;
+		// The glitch inputs come first (ports 0-6), then the playback ones
+		if (inputSlot < 0) return;
+		if (inputSlot >= glitchParams.Length) { base.SetInputData(inputSlot, data); return; }
 		var p = glitchParams[inputSlot];
 		bool wasWired = p.Wired.VariantType != Variant.Type.Nil;
 		p.Wired = data.VariantType is Variant.Type.Float or Variant.Type.Int ? data : default;
@@ -210,7 +212,7 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 	// MPEG-2 only allows these frame rates
 	private static readonly double[] Mpeg2Rates = [24000.0 / 1001, 24, 25, 30000.0 / 1001, 30, 50, 60000.0 / 1001, 60];
 
-	protected override FfmpegVideoDecoder CreateDecoder(string file, bool loop, double startSeconds)
+	protected override FfmpegVideoDecoder CreateDecoder(string file, bool loop, double startSeconds, double rangeStart, double rangeLength)
 	{
 		string script;
 		try
@@ -241,7 +243,7 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 			};
 		}
 
-		PipelineStage[] Pipeline(VideoInfo info, double start)
+		PipelineStage[] Pipeline(VideoInfo info, double start, double length)
 		{
 			string fps = info.Fps.ToString("0.######", CultureInfo.InvariantCulture);
 			return
@@ -254,6 +256,7 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 					[
 						"-hide_banner", "-loglevel", "error", "-nostdin",
 						"-ss", start.ToString("0.###", CultureInfo.InvariantCulture),
+						.. (length > 0 ? new[] { "-t", length.ToString("0.###", CultureInfo.InvariantCulture) } : []),
 						"-i", file,
 						"-an", "-sn", "-dn",
 						"-vf", $"fps={fps},scale={info.Width}:{info.Height}",
@@ -287,7 +290,7 @@ public partial class VideoGlitchNode : VideoNode, IDescribedInputs
 			];
 		}
 
-		return new FfmpegVideoDecoder(file, loop, Output, Pipeline, startSeconds);
+		return new FfmpegVideoDecoder(file, loop, Output, Pipeline, startSeconds, rangeStart: rangeStart, rangeLength: rangeLength);
 	}
 
 	public override void _Notification(int what)
