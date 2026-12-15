@@ -1,0 +1,12 @@
+; Example for WavyBoi's Scene node, ported from the Godot 3 sketch in D:\Wavy: a disc folded
+; into a ring of pleats, wrapped in a noise pattern.
+; Open this folder in Godot, then Project > Export... > "Pack" > Export PCK/ZIP...
+; (no export templates needed). Or from a terminal in this folder:
+;   godot --headless --export-pack "Pack" folding.pck
+config_version=5
+
+[application]
+
+config/name="WavyBoi Folding Example"
+run/main_scene="res://wavyboi_examples/folding/main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
