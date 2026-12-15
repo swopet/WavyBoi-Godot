@@ -78,7 +78,8 @@ public sealed class SceneInput
 
 	/// <summary>
 	/// The inputs a scene root exposes: its exported script variables of supported types, only those
-	/// in an "Inputs" group if it has one, with tooltips from a WAVYBOI_INFO constant if present.
+	/// in an "Inputs" group if it has one, with tooltips from a WAVYBOI_INFO constant if present
+	/// (GDScript), or a WAVYBOI_INFO property (C#, which has no script constants).
 	/// </summary>
 	public static List<SceneInput> FromExports(Node root)
 	{
@@ -90,6 +91,8 @@ public sealed class SceneInput
 			var constants = script.GetScriptConstantMap();
 			if (constants.TryGetValue(InfoConstant, out var map) && map.VariantType == Variant.Type.Dictionary) info = (Godot.Collections.Dictionary)map;
 		}
+		if (info.Count == 0 && root.Get(InfoConstant) is { VariantType: Variant.Type.Dictionary } property)
+			info = (Godot.Collections.Dictionary)property;
 
 		var inputs = new List<SceneInput>();
 		string group = "";

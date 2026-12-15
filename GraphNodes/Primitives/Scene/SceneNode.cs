@@ -225,6 +225,33 @@ public partial class SceneNode : GraphNode, IGraphNode, ISerializableNode, IReso
 		return true;
 	}
 
+	/// <summary>Scenes that ship with WavyBoi: res://Scenes/Category/Name/*.tscn.</summary>
+	public const string BuiltinSceneDir = "res://Scenes";
+
+	/// <summary>
+	/// The built-in scenes by category (the folders under Scenes), each named after its own folder,
+	/// for the graph's Scenes menu.
+	/// </summary>
+	public static List<(string Category, List<(string Name, string Path)> Scenes)> BuiltinScenes()
+	{
+		var result = new List<(string, List<(string, string)>)>();
+		var root = DirAccess.Open(BuiltinSceneDir);
+		if (root == null) return result;
+		foreach (string category in root.GetDirectories().OrderBy(d => d))
+		{
+			if (category.StartsWith('.')) continue;
+			var items = new List<(string, string)>();
+			var categoryDir = DirAccess.Open(BuiltinSceneDir.PathJoin(category));
+			foreach (string name in categoryDir.GetDirectories().OrderBy(d => d))
+			{
+				string scene = ListScenes(BuiltinSceneDir.PathJoin(category).PathJoin(name)).OrderBy(s => s.Count(c => c == '/')).FirstOrDefault();
+				if (scene != null) items.Add((name, scene));
+			}
+			if (items.Count > 0) result.Add((category, items));
+		}
+		return result;
+	}
+
 	/// <summary>Every scene under a folder (exported packs list scenes as ".remap" entries).</summary>
 	private static IEnumerable<string> ListScenes(string dir)
 	{

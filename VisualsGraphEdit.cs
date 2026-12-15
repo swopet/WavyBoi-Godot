@@ -273,6 +273,18 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			foreach (var name in names) AddAction(submenu, name, () => AddShader(name, spawnPosition));
 		}
 
+		// Scenes that ship with WavyBoi, by folder (Scenes/Category/Name)
+		var scenes = AddSubmenu(menu, "Scenes");
+		var builtinScenes = SceneNode.BuiltinScenes();
+		foreach (var (category, items) in builtinScenes)
+		{
+			var submenu = AddSubmenu(scenes, category);
+			foreach (var (name, path) in items) AddAction(submenu, name, () => AddBuiltinScene(path, spawnPosition));
+		}
+		if (builtinScenes.Count == 0) AddAction(scenes, "(none)", () => { }, disabled: true);
+		scenes.AddSeparator();
+		AddAction(scenes, "Open a Scene File…", () => AddPrimitive("Scene", spawnPosition));
+
 		// Modules are Modules
 		var modules = AddSubmenu(menu, "Modules");
 		AddAction(modules, "New Empty Module", () => AddNode(ModuleType, spawnPosition));
@@ -381,6 +393,14 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			CollapseSelectionToModule();
 			GetViewport().SetInputAsHandled();
 		}
+	}
+
+	/// <summary>A Scene node with one of WavyBoi's own scenes loaded (no consent prompt: it ships with the app).</summary>
+	public SceneNode AddBuiltinScene(string path, Vector2 position)
+	{
+		var node = (SceneNode)AddPrimitive("Scene", position);
+		node.LoadFile(path);
+		return node;
 	}
 
 	public ModuleNode LoadModule(string name, Vector2 position, bool builtin = false)

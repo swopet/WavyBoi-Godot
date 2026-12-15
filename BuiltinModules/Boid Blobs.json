@@ -1,0 +1,402 @@
+{
+	"data": {
+		"graph": {
+			"connections": [
+				{
+					"from": "SceneNode",
+					"from_port": 0,
+					"to": "HexDither",
+					"to_port": 0
+				},
+				{
+					"from": "Inputs",
+					"from_port": 0,
+					"to": "SceneNode",
+					"to_port": 0
+				},
+				{
+					"from": "Inputs",
+					"from_port": 1,
+					"to": "SceneNode",
+					"to_port": 1
+				},
+				{
+					"from": "Inputs",
+					"from_port": 2,
+					"to": "SceneNode",
+					"to_port": 3
+				},
+				{
+					"from": "Inputs",
+					"from_port": 3,
+					"to": "SceneNode",
+					"to_port": 4
+				},
+				{
+					"from": "Inputs",
+					"from_port": 4,
+					"to": "SceneNode",
+					"to_port": 5
+				},
+				{
+					"from": "Inputs",
+					"from_port": 5,
+					"to": "SceneNode",
+					"to_port": 6
+				},
+				{
+					"from": "Inputs",
+					"from_port": 6,
+					"to": "SceneNode",
+					"to_port": 7
+				},
+				{
+					"from": "Inputs",
+					"from_port": 7,
+					"to": "SceneNode",
+					"to_port": 8
+				},
+				{
+					"from": "Inputs",
+					"from_port": 8,
+					"to": "SceneNode",
+					"to_port": 9
+				},
+				{
+					"from": "Inputs",
+					"from_port": 9,
+					"to": "SceneNode",
+					"to_port": 10
+				},
+				{
+					"from": "Inputs",
+					"from_port": 10,
+					"to": "HexDither",
+					"to_port": 2
+				},
+				{
+					"from": "Inputs",
+					"from_port": 11,
+					"to": "HexDither",
+					"to_port": 3
+				},
+				{
+					"from": "Inputs",
+					"from_port": 12,
+					"to": "HexDither",
+					"to_port": 4
+				},
+				{
+					"from": "Inputs",
+					"from_port": 13,
+					"to": "HexDither",
+					"to_port": 5
+				},
+				{
+					"from": "Inputs",
+					"from_port": 14,
+					"to": "HexDither",
+					"to_port": 7
+				},
+				{
+					"from": "Inputs",
+					"from_port": 15,
+					"to": "HexDither",
+					"to_port": 8
+				},
+				{
+					"from": "Inputs",
+					"from_port": 16,
+					"to": "HexDither",
+					"to_port": 10
+				},
+				{
+					"from": "HexDither",
+					"from_port": 0,
+					"to": "Outputs",
+					"to_port": 0
+				}
+			],
+			"nodes": [
+				{
+					"name": "Inputs",
+					"position": [
+						220.0,
+						40.0
+					],
+					"type": "ModuleInputs"
+				},
+				{
+					"data": {
+						"inputs": [
+							{
+								"component": -1,
+								"kind": "Int",
+								"name": "count",
+								"property": "count",
+								"value": 240.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "speed",
+								"property": "speed",
+								"value": 1.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "speed_limit",
+								"property": "speed_limit",
+								"value": 20.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "centering",
+								"property": "centering",
+								"value": 0.004999999888241291
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "avoidance",
+								"property": "avoidance",
+								"value": 0.009999999776482582
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "matching",
+								"property": "matching",
+								"value": 0.05000000074505806
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "boundary",
+								"property": "boundary",
+								"value": 200.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "blob_radius",
+								"property": "blob_radius",
+								"value": 12.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "merge",
+								"property": "merge",
+								"value": 36.0
+							},
+							{
+								"component": -1,
+								"kind": "Float",
+								"name": "loop",
+								"property": "loop",
+								"value": 0.0
+							},
+							{
+								"component": -1,
+								"kind": "Int",
+								"name": "flock_seed",
+								"property": "flock_seed",
+								"value": 0.0
+							}
+						],
+						"path": "res://Scenes/Simulations/Boids/Boids.tscn",
+						"scale": 0,
+						"scene": "res://Scenes/Simulations/Boids/Boids.tscn",
+						"transparent": false
+					},
+					"name": "SceneNode",
+					"position": [
+						500.0,
+						40.0
+					],
+					"type": "Primitive/Scene"
+				},
+				{
+					"data": {
+						"parameters": {
+							"Color 0": 0,
+							"Color 1": 1,
+							"Control": 1,
+							"Gamma": 1.0,
+							"Invert": 1,
+							"Line Fade": 1.0,
+							"Line Width": 1.0,
+							"Min Size": 25.0,
+							"Steps": 2
+						},
+						"preview_visible": true
+					},
+					"name": "HexDither",
+					"position": [
+						1020.0,
+						60.0
+					],
+					"type": "Shader/HexDither"
+				},
+				{
+					"name": "Outputs",
+					"position": [
+						1376.0,
+						40.0
+					],
+					"type": "ModuleOutputs"
+				}
+			]
+		},
+		"inputs": [
+			{
+				"description": "Number of boids (changing it restarts the flock)",
+				"label": "Count",
+				"max": 500.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "Simulation speed (1 = the sketch's 60 steps a second; 0 freezes)",
+				"label": "Speed",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "How strongly boids steer toward the centre of the boids they can see",
+				"label": "Centering",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "How strongly boids push away from boids that are too close",
+				"label": "Avoidance",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "How strongly boids match the heading of the boids they can see",
+				"label": "Matching",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Radius of the circle that holds the flock, in world units (the world is 512 across)",
+				"label": "Boundary",
+				"max": 200.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Radius of each boid's blob, in world units",
+				"label": "Blob Radius",
+				"max": 20.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "How far apart blobs still melt together (0 = separate circles)",
+				"label": "Merge",
+				"max": 50.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Seconds after which the flock returns to where it started, for seamless clips (0 = never; the sketch: 0.4)",
+				"label": "Loop (s)",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Random seed for the starting flock (changing it restarts the flock)",
+				"label": "Seed",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "Side of the smallest hexes, in pixels",
+				"label": "Hex Size",
+				"max": 50.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Number of hex subdivision levels",
+				"label": "Hex Steps",
+				"max": 2.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "Line thickness, in pixels",
+				"label": "Line Width",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Softness of the line edges, in pixels",
+				"label": "Line Fade",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Line color: 0 black, 1 white, 2 Input, 3 Color Texture",
+				"label": "Line Color",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "Background: 0 black, 1 white, 2 Input, 3 Color Texture",
+				"label": "Background",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			},
+			{
+				"description": "1 or 0 flips which areas get dense lines",
+				"label": "Invert",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 1.0,
+				"type": 0
+			}
+		],
+		"name": "Module",
+		"outputs": [
+			{
+				"label": "Image",
+				"type": 2
+			}
+		]
+	},
+	"name": "Boid Blobs",
+	"version": 1
+}
