@@ -95,6 +95,10 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		DisconnectionRequest += OnDisconnectionRequest;
 		PopupRequest += OnPopupRequest;
 		DeleteNodesRequest += OnDeleteNodesRequest;
+		CopyNodesRequest += () => CopySelection();
+		CutNodesRequest += () => CutSelection();
+		PasteNodesRequest += () => PasteClipboard(MousePastePosition());
+		DuplicateNodesRequest += () => DuplicateSelection();
 	}
 
 	public GraphNode AddPrimitive(string primitiveName, Vector2 position = default)
@@ -278,6 +282,13 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		AddList(modules, GraphIO.List(GraphIO.BuiltinModuleDir), name => LoadModule(name, spawnPosition, builtin: true));
 		modules.AddSeparator("Saved");
 		AddList(modules, GraphIO.List(GraphIO.ModuleDir), name => LoadModule(name, spawnPosition));
+
+		menu.AddSeparator();
+		bool anySelected = GetCopyableSelection().Any();
+		AddAction(menu, "Cut   (Ctrl+X)", () => CutSelection(), disabled: !anySelected);
+		AddAction(menu, "Copy   (Ctrl+C)", () => CopySelection(), disabled: !anySelected);
+		AddAction(menu, "Paste   (Ctrl+V)", () => PasteClipboard(spawnPosition), disabled: ReadClipboard() == null);
+		AddAction(menu, "Duplicate   (Ctrl+D)", () => DuplicateSelection(), disabled: !anySelected);
 
 		menu.IdPressed += id => actions[(int)id]();
 		menu.PopupHide += menu.QueueFree;
@@ -605,11 +616,14 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 
 	// ---- Saving and loading graph contents
 
-	public Godot.Collections.Dictionary SerializeGraph()
+	public Godot.Collections.Dictionary SerializeGraph() => SerializeNodes(GetChildren().OfType<GraphNode>());
+
+	/// <summary>Some nodes and the wires between them, in the format SerializeGraph saves.</summary>
+	public Godot.Collections.Dictionary SerializeNodes(IEnumerable<GraphNode> subset)
 	{
 		var nodes = new Godot.Collections.Array();
 		var saved = new HashSet<StringName>();
-		foreach (var node in GetChildren().OfType<GraphNode>().Where(n => n.HasMeta(TypeMeta)))
+		foreach (var node in subset.Where(n => n.HasMeta(TypeMeta)))
 		{
 			var entry = new Godot.Collections.Dictionary
 			{
@@ -631,6 +645,117 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			});
 		}
 		return new Godot.Collections.Dictionary { ["nodes"] = nodes, ["connections"] = connections };
+	}
+
+	// ---- Copy, cut and paste
+
+	/// <summary>Marks clipboard text as WavyBoi nodes.</summary>
+	private const string ClipboardMarker = "wavyboi_nodes";
+	/// <summary>The last copy, for when the system clipboard isn't available (or was overwritten).</summary>
+	private static string clipboardFallback;
+
+	/// <summary>Selected nodes that can be copied: not the output bus or a Module's own Inputs/Outputs.</summary>
+	private IEnumerable<GraphNode> GetCopyableSelection() => GetCollapsibleSelection();
+
+	private string SerializeSelection()
+	{
+		var selection = GetCopyableSelection().ToList();
+		if (selection.Count == 0) return null;
+		var data = SerializeNodes(selection);
+		data[ClipboardMarker] = 1;
+		return Json.Stringify(data);
+	}
+
+	/// <summary>Copy the selected nodes (and the wires between them) to the clipboard.</summary>
+	public bool CopySelection()
+	{
+		string json = SerializeSelection();
+		if (json == null) return false;
+		clipboardFallback = json;
+		DisplayServer.ClipboardSet(json);
+		return true;
+	}
+
+	/// <summary>Copy the selected nodes, then delete them.</summary>
+	public void CutSelection()
+	{
+		var selection = GetCopyableSelection().ToList();
+		if (CopySelection()) DeleteNodes(selection);
+	}
+
+	/// <summary>Copy the selected nodes in place (a little offset), leaving the clipboard alone.</summary>
+	public List<GraphNode> DuplicateSelection()
+	{
+		var selection = GetCopyableSelection().ToList();
+		string json = SerializeSelection();
+		if (json == null) return new List<GraphNode>();
+		var at = new Vector2(selection.Min(n => n.PositionOffset.X), selection.Min(n => n.PositionOffset.Y)) + new Vector2(40, 40);
+		return PasteNodes((Godot.Collections.Dictionary)Json.ParseString(json), at);
+	}
+
+	/// <summary>The copied nodes on the clipboard (system clipboard first), or null.</summary>
+	private static Godot.Collections.Dictionary ReadClipboard()
+	{
+		foreach (string text in new[] { DisplayServer.ClipboardGet(), clipboardFallback })
+		{
+			if (string.IsNullOrEmpty(text) || !text.Contains(ClipboardMarker)) continue;
+			var parsed = Json.ParseString(text);
+			if (parsed.VariantType == Variant.Type.Dictionary && ((Godot.Collections.Dictionary)parsed).ContainsKey(ClipboardMarker))
+				return (Godot.Collections.Dictionary)parsed;
+		}
+		return null;
+	}
+
+	/// <summary>Where Ctrl+V puts nodes: under the mouse, in graph coordinates.</summary>
+	private Vector2 MousePastePosition() => ToGraphPosition(GetLocalMousePosition());
+
+	/// <summary>Paste the clipboard's nodes with their top-left at a graph position; returns them.</summary>
+	public List<GraphNode> PasteClipboard(Vector2 at)
+	{
+		var data = ReadClipboard();
+		return data == null ? new List<GraphNode>() : PasteNodes(data, at);
+	}
+
+	/// <summary>
+	/// Add copies of serialized nodes (new names, the wires between them kept), placed with their
+	/// top-left at a graph position, and select them. Returns the new nodes.
+	/// </summary>
+	public List<GraphNode> PasteNodes(Godot.Collections.Dictionary data, Vector2 at)
+	{
+		var pasted = new List<GraphNode>();
+		if (!data.ContainsKey("nodes")) return pasted;
+		var entries = ((Godot.Collections.Array)data["nodes"]).Select(e => (Godot.Collections.Dictionary)e)
+			.Where(e => (string)e["type"] is not (InputsType or OutputsType or OutputBusType)).ToList();
+		if (entries.Count == 0) return pasted;
+		var positions = entries.Select(e => GraphIO.ToVector2(e["position"])).ToList();
+		var topLeft = new Vector2(positions.Min(p => p.X), positions.Min(p => p.Y));
+
+		var names = new System.Collections.Generic.Dictionary<string, StringName>();
+		for (int i = 0; i < entries.Count; i++)
+		{
+			var entry = entries[i];
+			var node = CreateNode((string)entry["type"]);
+			if (node == null) continue;
+			node.Name = (string)entry["name"];
+			AddChild(node, true); // renamed if the name is taken
+			(node as IResolutionDependent)?.SetResolution(outputResolution);
+			node.PositionOffset = at + positions[i] - topLeft;
+			if (entry.ContainsKey("data") && node is ISerializableNode serializable)
+				serializable.Load((Godot.Collections.Dictionary)entry["data"]);
+			names[(string)entry["name"]] = node.Name;
+			pasted.Add(node);
+		}
+		if (data.ContainsKey("connections"))
+		{
+			foreach (Godot.Collections.Dictionary c in (Godot.Collections.Array)data["connections"])
+			{
+				if (names.TryGetValue((string)c["from"], out var from) && names.TryGetValue((string)c["to"], out var to))
+					ConnectNode(from, (int)c["from_port"], to, (int)c["to_port"]);
+			}
+		}
+		ReorderNodesByConnections();
+		foreach (var node in GetChildren().OfType<GraphNode>()) node.Selected = pasted.Contains(node);
+		return pasted;
 	}
 
 	public void LoadGraph(Godot.Collections.Dictionary graph)
