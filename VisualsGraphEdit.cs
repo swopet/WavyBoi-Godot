@@ -1143,7 +1143,12 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
             // Get output from source and pass to destination
             Variant outputData = fromNode.GetOutputData(fromSlot);
             // Module inputs map a 0-1 signal (knob, audio level, LFO...) onto their range, and clamp everything else
-            if (toNode is ModuleNode module) module.SetInput(toSlot, outputData, normalized: INormalizedOutput.IsNormalized(fromNode, fromSlot));
+            if (toNode is ModuleNode module)
+            {
+                module.SetInput(toSlot, outputData, normalized: INormalizedOutput.IsNormalized(fromNode, fromSlot));
+                // A knob snaps to the steps of the input it drives
+                if (fromNode is KnobNode knob && toSlot < module.InputPorts.Count) knob.SetTarget(module.InputPorts[toSlot]);
+            }
             else toNode.SetInputData(toSlot, outputData);
         }
     }
