@@ -456,8 +456,8 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			}
 			return found;
 		}
-		// Wires out of a Frame Buffer are one-frame feedback, which a module may be part of
-		connections = connections.Where(c => !IsFrameBuffer(c.From)).ToList();
+		// Wires out of a Frame Buffer or Register are one-frame feedback, which a module may be part of
+		connections = connections.Where(c => !IsFeedback(c.From)).ToList();
 		var fedBySelection = Reach(connections.Where(c => inSelection.Contains(c.From)).Select(c => c.To), downstream: true);
 		var feedsSelection = Reach(connections.Where(c => inSelection.Contains(c.To)).Select(c => c.From), downstream: false);
 		fedBySelection.IntersectWith(feedsSelection);
@@ -740,6 +740,50 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		ReorderNodesByConnections();
 	}
 
+	/// <summary>
+	/// Wire fromNode into toNode through a new Frame Buffer (textures) or Register (Float, Integer,
+	/// Color) placed between them, so the loop the wire closes runs one frame at a time.
+	/// Returns the new node, or null for a type neither can hold.
+	/// </summary>
+	public GraphNode InsertFeedback(StringName fromNode, int fromSlot, StringName toNode, int toSlot)
+	{
+		var from = GetNodeOrNull<GraphNode>((string)fromNode);
+		var to = GetNodeOrNull<GraphNode>((string)toNode);
+		if (from == null || to == null) return null;
+		var type = (SlotType)from.GetOutputPortType(fromSlot);
+		bool texture = type == SlotType.Texture;
+		if (!texture && System.Array.IndexOf(RegisterNode.Types, type) < 0) return null;
+
+		var position = (from.PositionOffset + new Vector2(from.Size.X, 0) + to.PositionOffset) / 2 + new Vector2(0, Mathf.Max(from.Size.Y, to.Size.Y) / 2 + 40);
+		var feedback = AddPrimitive(texture ? "Frame Buffer" : "Register", position);
+		if (feedback == null) return null;
+		if (feedback is RegisterNode register) register.SetType(type);
+		OnConnectionRequest(fromNode, fromSlot, feedback.Name, 0);
+		OnConnectionRequest(feedback.Name, 0, toNode, toSlot);
+		foreach (var node in GetChildren().OfType<GraphNode>()) node.Selected = node == feedback;
+		return feedback;
+	}
+
+	/// <summary>The value on the wire into this input right now (the source's output), or null if unwired.</summary>
+	public Variant? SourceValue(StringName node, int port)
+	{
+		foreach (var c in GetConnections())
+			if (c.To == node && c.ToPort == port)
+				return (GetNodeOrNull((string)c.From) as IGraphNode)?.GetOutputData(c.FromPort) ?? default;
+		return null;
+	}
+
+	/// <summary>Remove every wire out of a node, clearing the inputs they fed.</summary>
+	public void DisconnectOutputs(StringName node)
+	{
+		foreach (var c in GetConnections().Where(c => c.From == node))
+		{
+			DisconnectNode(c.From, c.FromPort, c.To, c.ToPort);
+			(GetNodeOrNull((string)c.To) as IGraphNode)?.SetInputData(c.ToPort, default);
+		}
+		ReorderNodesByConnections();
+	}
+
 	public void RemovePortConnections(StringName node, int port, bool isInput)
 	{
 		var affected = GetConnections()
@@ -812,8 +856,13 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 
 	private void OnConnectionRequest(StringName fromNode, long fromSlot, StringName toNode, long toSlot)
 	{
-		// Texture feedback loops (including a node into itself) would make a SubViewport sample itself
-		if (WouldCreateCycle(fromNode, toNode)) return;
+		// A loop (including a node into itself) can't be evaluated within a frame: put a one-frame
+		// delay in it (a Frame Buffer for textures, a Register for values)
+		if (WouldCreateCycle(fromNode, toNode))
+		{
+			InsertFeedback(fromNode, (int)fromSlot, toNode, (int)toSlot);
+			return;
+		}
 
 		// Inputs that can't be wired together (Period / Frequency): connecting one unwires the others
 		var exclusive = (GetNodeOrNull((string)toNode) as IExclusiveInputs)?.ExclusiveWith((int)toSlot).ToHashSet() ?? new HashSet<int>();
@@ -844,16 +893,16 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 	}
 
 	/// <summary>
-	/// A Frame Buffer's output is last frame's input, so wires out of one don't make this frame
-	/// depend on anything: loops through a buffer are allowed feedback, not cycles.
+	/// A Frame Buffer's or Register's output is last frame's input, so wires out of one don't make
+	/// this frame depend on anything: loops through one are allowed feedback, not cycles.
 	/// </summary>
-	private bool IsFrameBuffer(StringName node) => GetNodeOrNull((string)node) is FrameBufferNode;
+	private bool IsFeedback(StringName node) => GetNodeOrNull((string)node) is IFeedbackNode;
 
 	private bool WouldCreateCycle(StringName fromNode, StringName toNode)
 	{
-		if (IsFrameBuffer(fromNode)) return false;
+		if (IsFeedback(fromNode)) return false;
 		// A cycle exists if fromNode is already reachable downstream of toNode (not through a buffer)
-		var connections = GetConnectionList().Where(c => !IsFrameBuffer((StringName)c["from_node"])).ToList();
+		var connections = GetConnectionList().Where(c => !IsFeedback((StringName)c["from_node"])).ToList();
 		var visited = new HashSet<StringName>();
 		var stack = new Stack<StringName>();
 		stack.Push(toNode);
@@ -898,7 +947,7 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
             string from = (string)conn["from_node"];
             string to = (string)conn["to_node"];
             if (!adjacency.ContainsKey(from) || !inDegree.ContainsKey(to)) continue;
-            if (IsFrameBuffer(from)) continue; // feedback, not a dependency
+            if (IsFeedback(from)) continue; // feedback, not a dependency
 
             adjacency[from].Add(to);
             inDegree[to]++;

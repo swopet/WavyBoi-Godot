@@ -20,6 +20,7 @@ public partial class NodeList : Resource
         ("Time & Motion", ["Time", "LFO"]),
         ("Audio", ["Audio Band", "Loudness", "Onset", "Beat Clock"]),
         ("Math", ["Add", "Subtract", "Multiply", "Divide", "Math", "Map Range", "Cis", "Formula"]),
+        ("Routing", ["Mux", "Register"]),
         ("Images & Video", ["Gradient", "Video", "Video Glitch", "Scene", "Frame Buffer"]),
     ];
 

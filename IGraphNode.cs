@@ -79,3 +79,9 @@ public interface INormalizedOutput
 
 	public static bool IsNormalized(object node, int port) => node is INormalizedOutput n && n.IsNormalizedOutput(port);
 }
+
+/// <summary>
+/// Nodes whose output is their input from the previous frame (Frame Buffer, Register). Wires out
+/// of one don't make this frame depend on anything, so loops through one are allowed.
+/// </summary>
+public interface IFeedbackNode { }
