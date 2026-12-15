@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cpk3wxyfoqd2x" path="res://ShaderNode.tscn" id="1_lumawave"]
+[ext_resource type="Script" path="res://GraphNodes/Shaders/LumaWave/LumaWave.cs" id="2_lumawave"]
+[ext_resource type="Shader" path="res://GraphNodes/Shaders/LumaWave/LumaWave.gdshader" id="3_lumawave"]
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_lumawave"]
+viewport_path = NodePath("PreviewPanel/TextureRect/SubViewport")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lumawave"]
+shader = ExtResource("3_lumawave")
+
+[node name="LumaWave" unique_id=1354112455 instance=ExtResource("1_lumawave")]
+title = "LumaWave"
+script = ExtResource("2_lumawave")
+Shader = ExtResource("3_lumawave")
+
+[node name="TextureRect" parent="PreviewPanel" parent_id_path=PackedInt32Array(1591826366) index="0" unique_id=548394888]
+texture = SubResource("ViewportTexture_lumawave")
+
+[node name="ColorRect" parent="PreviewPanel/TextureRect/SubViewport" parent_id_path=PackedInt32Array(1429090857) index="0" unique_id=1479984965]
+material = SubResource("ShaderMaterial_lumawave")

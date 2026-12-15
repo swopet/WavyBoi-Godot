@@ -27,10 +27,10 @@ public partial class NodeList : Resource
     /// <summary>Submenus of the Shaders menu, like PrimitiveCategories.</summary>
     public static readonly (string Category, string[] Names)[] ShaderCategories =
     [
-        ("Patterns", ["BwGrid", "BwSpiral", "Rhombi", "SpiralRhombi", "SquareCircles"]),
-        ("Color", ["BwGradient", "RadialHueShift", "MappedHueShift"]),
-        ("Stylize", ["HexDither", "SquareGrayscale", "GaussianBlur"]),
-        ("Transform & Time", ["Kaleidoscope", "FeedbackTransform", "MotionExtract"]),
+        ("Patterns", ["BwGrid", "BwSpiral", "Rhombi", "SpiralRhombi", "SquareCircles", "Hemiarcs", "Moire"]),
+        ("Color", ["BwGradient", "RadialHueShift", "MappedHueShift", "LumaReveal", "HueKey", "Mix"]),
+        ("Stylize", ["HexDither", "HexDitherSpiral", "SquareGrayscale", "GaussianBlur", "BrightnessBloom", "ContourLines"]),
+        ("Transform & Time", ["Kaleidoscope", "FeedbackTransform", "MotionExtract", "RingWarp", "LumaFlip", "LumaSwirl", "LumaWave", "RecurseBoxes", "RecurseSmear"]),
     ];
 
     public System.Collections.Generic.List<(string Category, System.Collections.Generic.List<string> Names)> GroupedPrimitives() =>

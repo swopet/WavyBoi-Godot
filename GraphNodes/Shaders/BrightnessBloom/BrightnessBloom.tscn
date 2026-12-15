@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cpk3wxyfoqd2x" path="res://ShaderNode.tscn" id="1_brightnessbloom"]
+[ext_resource type="Script" path="res://GraphNodes/Shaders/BrightnessBloom/BrightnessBloom.cs" id="2_brightnessbloom"]
+[ext_resource type="Shader" path="res://GraphNodes/Shaders/BrightnessBloom/BrightnessBloom.gdshader" id="3_brightnessbloom"]
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_brightnessbloom"]
+viewport_path = NodePath("PreviewPanel/TextureRect/SubViewport")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_brightnessbloom"]
+shader = ExtResource("3_brightnessbloom")
+
+[node name="BrightnessBloom" unique_id=1784120937 instance=ExtResource("1_brightnessbloom")]
+title = "BrightnessBloom"
+script = ExtResource("2_brightnessbloom")
+Shader = ExtResource("3_brightnessbloom")
+
+[node name="TextureRect" parent="PreviewPanel" parent_id_path=PackedInt32Array(1591826366) index="0" unique_id=548394888]
+texture = SubResource("ViewportTexture_brightnessbloom")
+
+[node name="ColorRect" parent="PreviewPanel/TextureRect/SubViewport" parent_id_path=PackedInt32Array(1429090857) index="0" unique_id=1479984965]
+material = SubResource("ShaderMaterial_brightnessbloom")

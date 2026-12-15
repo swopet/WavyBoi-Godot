@@ -1,0 +1,159 @@
+{
+	"data": {
+		"graph": {
+			"connections": [
+				{
+					"from": "RecurseSmear",
+					"from_port": 0,
+					"to": "FrameBufferNode",
+					"to_port": 0
+				},
+				{
+					"from": "FrameBufferNode",
+					"from_port": 0,
+					"to": "RecurseSmear",
+					"to_port": 1
+				},
+				{
+					"from": "FrameBufferNode2",
+					"from_port": 0,
+					"to": "RecurseSmear",
+					"to_port": 2
+				},
+				{
+					"from": "Inputs",
+					"from_port": 0,
+					"to": "RecurseSmear",
+					"to_port": 0
+				},
+				{
+					"from": "Inputs",
+					"from_port": 0,
+					"to": "FrameBufferNode2",
+					"to_port": 0
+				},
+				{
+					"from": "Inputs",
+					"from_port": 1,
+					"to": "RecurseSmear",
+					"to_port": 4
+				},
+				{
+					"from": "Inputs",
+					"from_port": 2,
+					"to": "RecurseSmear",
+					"to_port": 5
+				},
+				{
+					"from": "Inputs",
+					"from_port": 3,
+					"to": "RecurseSmear",
+					"to_port": 6
+				},
+				{
+					"from": "RecurseSmear",
+					"from_port": 0,
+					"to": "Outputs",
+					"to_port": 0
+				}
+			],
+			"nodes": [
+				{
+					"name": "Inputs",
+					"position": [
+						220.0,
+						40.0
+					],
+					"type": "ModuleInputs"
+				},
+				{
+					"data": {
+						"hold": false
+					},
+					"name": "FrameBufferNode2",
+					"position": [
+						500.0,
+						840.0
+					],
+					"type": "Primitive/Frame Buffer"
+				},
+				{
+					"data": {
+						"parameters": {
+							"Rotate": 1.0,
+							"Shift": 1.0,
+							"Speed": 1.0,
+							"Time (s)": 0.0
+						},
+						"preview_visible": true
+					},
+					"name": "RecurseSmear",
+					"position": [
+						700.0,
+						40.0
+					],
+					"type": "Shader/RecurseSmear"
+				},
+				{
+					"data": {
+						"hold": false
+					},
+					"name": "FrameBufferNode",
+					"position": [
+						900.0,
+						740.0
+					],
+					"type": "Primitive/Frame Buffer"
+				},
+				{
+					"name": "Outputs",
+					"position": [
+						1090.0,
+						40.0
+					],
+					"type": "ModuleOutputs"
+				}
+			]
+		},
+		"inputs": [
+			{
+				"description": "Image fed into the loop",
+				"label": "Source",
+				"type": 2
+			},
+			{
+				"description": "How fast Time runs while unwired (1 = real time; 0 holds)",
+				"label": "Speed",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "How much the smear wobbles round",
+				"label": "Rotate",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			},
+			{
+				"description": "Hue drift and colour bleed: higher drifts faster and keeps colours stronger",
+				"label": "Shift",
+				"max": 1.0,
+				"min": 0.0,
+				"step": 0.009999999776482582,
+				"type": 1
+			}
+		],
+		"name": "Module",
+		"outputs": [
+			{
+				"label": "Image",
+				"type": 2
+			}
+		]
+	},
+	"name": "Recurse Smear",
+	"version": 1
+}

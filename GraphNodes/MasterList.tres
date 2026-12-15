@@ -32,6 +32,20 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Mux/MuxNode.tscn" id="36_mux"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Register/RegisterNode.tscn" id="37_register"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/ImageSequence/ImageSequenceNode.tscn" id="38_imageseq"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/BrightnessBloom/BrightnessBloom.tscn" id="39_bloom"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.tscn" id="40_hemiarcs"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/ContourLines/ContourLines.tscn" id="41_contourlines"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/HexDitherSpiral/HexDitherSpiral.tscn" id="42_hexditherspiral"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/RingWarp/RingWarp.tscn" id="43_ringwarp"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/LumaFlip/LumaFlip.tscn" id="44_lumaflip"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/LumaSwirl/LumaSwirl.tscn" id="45_lumaswirl"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/LumaWave/LumaWave.tscn" id="46_lumawave"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/LumaReveal/LumaReveal.tscn" id="47_lumareveal"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/RecurseBoxes/RecurseBoxes.tscn" id="48_recurseboxes"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/RecurseSmear/RecurseSmear.tscn" id="49_recursesmear"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/HueKey/HueKey.tscn" id="50_huekey"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/Mix/Mix.tscn" id="51_mix"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/Moire/Moire.tscn" id="52_moire"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/MapRange/MapRangeNode.tscn" id="25_maprange"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Math/MathNode.tscn" id="26_math"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Cis/CisNode.tscn" id="27_cis"]
@@ -85,7 +99,21 @@ Shaders = Dictionary[String, PackedScene]({
 "HexDither": ExtResource("17_hexdither"),
 "RadialHueShift": ExtResource("18_radialhueshift"),
 "MappedHueShift": ExtResource("19_mappedhueshift"),
-"MotionExtract": ExtResource("20_motionextract")
+"MotionExtract": ExtResource("20_motionextract"),
+"BrightnessBloom": ExtResource("39_bloom"),
+"Hemiarcs": ExtResource("40_hemiarcs"),
+"ContourLines": ExtResource("41_contourlines"),
+"HexDitherSpiral": ExtResource("42_hexditherspiral"),
+"RingWarp": ExtResource("43_ringwarp"),
+"LumaFlip": ExtResource("44_lumaflip"),
+"LumaSwirl": ExtResource("45_lumaswirl"),
+"LumaWave": ExtResource("46_lumawave"),
+"LumaReveal": ExtResource("47_lumareveal"),
+"RecurseBoxes": ExtResource("48_recurseboxes"),
+"RecurseSmear": ExtResource("49_recursesmear"),
+"HueKey": ExtResource("50_huekey"),
+"Mix": ExtResource("51_mix"),
+"Moire": ExtResource("52_moire")
 })
 VisualBus = ExtResource("6_m1t5t")
 metadata/_custom_type_script = "uid://mypf6o30ugla"

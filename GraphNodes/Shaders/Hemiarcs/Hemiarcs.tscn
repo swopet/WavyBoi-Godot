@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://cpk3wxyfoqd2x" path="res://ShaderNode.tscn" id="1_hemiarcs"]
+[ext_resource type="Script" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.cs" id="2_hemiarcs"]
+[ext_resource type="Shader" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.gdshader" id="3_hemiarcs"]
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_hemiarcs"]
+viewport_path = NodePath("PreviewPanel/TextureRect/SubViewport")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hemiarcs"]
+shader = ExtResource("3_hemiarcs")
+
+[node name="Hemiarcs" unique_id=1923374661 instance=ExtResource("1_hemiarcs")]
+title = "Hemiarcs"
+script = ExtResource("2_hemiarcs")
+Shader = ExtResource("3_hemiarcs")
+
+[node name="TextureRect" parent="PreviewPanel" parent_id_path=PackedInt32Array(1591826366) index="0" unique_id=548394888]
+texture = SubResource("ViewportTexture_hemiarcs")
+
+[node name="ColorRect" parent="PreviewPanel/TextureRect/SubViewport" parent_id_path=PackedInt32Array(1429090857) index="0" unique_id=1479984965]
+material = SubResource("ShaderMaterial_hemiarcs")
