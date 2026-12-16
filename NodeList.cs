@@ -27,7 +27,7 @@ public partial class NodeList : Resource
     /// <summary>Submenus of the Shaders menu, like PrimitiveCategories.</summary>
     public static readonly (string Category, string[] Names)[] ShaderCategories =
     [
-        ("Patterns", ["BwGrid", "BwSpiral", "Rhombi", "SpiralRhombi", "SquareCircles", "Hemiarcs", "Moire"]),
+        ("Patterns", ["BwGrid", "BwSpiral", "Rhombi", "SpiralRhombi", "SquareCircles", "BwHemiArcs", "Moire"]),
         ("Color", ["BwGradient", "RadialHueShift", "MappedHueShift", "LumaReveal", "HueKey", "Mix"]),
         ("Stylize", ["HexDither", "HexDitherSpiral", "SquareGrayscale", "GaussianBlur", "BrightnessBloom", "ContourLines"]),
         ("Transform & Time", ["Kaleidoscope", "FeedbackTransform", "MotionExtract", "RingWarp", "LumaFlip", "LumaSwirl", "LumaWave", "RecurseBoxes", "RecurseSmear"]),

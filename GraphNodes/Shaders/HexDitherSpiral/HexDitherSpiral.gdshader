@@ -2,7 +2,7 @@ shader_type canvas_item;
 // Ported from the Processing sketch "hextool": HexDither's nested hexagon line pattern laid out in
 // log-polar space, so the hexes shrink toward the centre and wind around it as a spiral. As in
 // HexDither, the Input's brightness picks how far each hex is subdivided; lines are drawn in
-// Color 0 over Color 1 (0 black, 1 white, 2 the Input colour, 3 the Color Texture).
+// Texture 0 (black if unwired) over Texture 1 (white if unwired).
 // The hex lattice is wrapped so that Spiral A steps along one lattice direction plus Spiral B
 // along the other close the circle exactly, which keeps the spiral seamless. Phase slides the
 // pattern inward one lattice step per cycle (also seamless). The lattice (Spiral A/B and Steps)
@@ -12,16 +12,16 @@ shader_type canvas_item;
 // Hex grid maths after https://www.redblobgames.com/grids/hexagons/.
 
 uniform vec2 viewport_size = vec2(1920.0, 1080.0);
-uniform sampler2D texture0 : filter_linear, repeat_disable; // drives the pattern (the web app blurred it first)
+uniform sampler2D source : filter_linear, repeat_disable; // drives the pattern (the web app blurred it first)
+uniform bool use_source;
+uniform sampler2D texture0 : filter_linear, repeat_disable; // the lines (black if unwired)
 uniform bool use_texture0;
-uniform sampler2D texture1 : filter_linear, repeat_disable; // colour source for option 3 (the web app's unblurred image)
+uniform sampler2D texture1 : filter_linear, repeat_disable; // the background (white if unwired)
 uniform bool use_texture1;
 uniform int steps = 6;          // subdivision levels, up to MAX_STEPS
 uniform float line_width = 2.0;
 uniform float line_fade = 12.0;
 uniform float gamma = 1.0;
-uniform int color0 = 3;
-uniform int color1 = 0;
 uniform int control = 1;        // 0 luminance, 1 brightness
 uniform int invert = 1;
 uniform float phase = 0.0;      // only the fraction counts
@@ -203,25 +203,16 @@ float spiral_mix(vec2 uv, float prog, float num_steps)
 	return m;
 }
 
-vec4 pick_color(int choice, vec4 input_color, vec4 second_color)
-{
-	if (choice == 0) return vec4(0.0, 0.0, 0.0, 1.0);
-	if (choice == 1) return vec4(1.0);
-	if (choice == 2) return input_color;
-	return second_color;
-}
-
 void fragment()
 {
-	vec4 input_color = use_texture0 ? texture(texture0, UV) : vec4(0.0, 0.0, 0.0, 1.0);
-	vec4 second_color = use_texture1 ? texture(texture1, UV) : input_color;
+	vec4 input_color = use_source ? texture(source, UV) : vec4(0.0, 0.0, 0.0, 1.0);
 	vec3 lin = pow(max(input_color.rgb, vec3(0.0)), vec3(gamma));
 	float luminance = dot(lin, vec3(0.22, 0.71, 0.07));
 	float brightness = dot(lin, vec3(1.0 / 3.0));
 	float greyscale = control == 0 ? luminance : brightness;
 	float prog = invert == 1 ? greyscale : 1.0 - greyscale;
 	float num_steps = float(clamp(steps, 1, MAX_STEPS));
-	vec4 col0 = pick_color(color0, input_color, second_color);
-	vec4 col1 = pick_color(color1, input_color, second_color);
+	vec4 col0 = use_texture0 ? texture(texture0, UV) : vec4(0.0, 0.0, 0.0, 1.0);
+	vec4 col1 = use_texture1 ? texture(texture1, UV) : vec4(1.0);
 	COLOR = blend_colors(col0, col1, spiral_mix(UV, clamp(prog, 0.0, 1.0), num_steps));
 }

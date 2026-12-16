@@ -72,43 +72,43 @@
 					"from": "Inputs",
 					"from_port": 10,
 					"to": "HexDither",
-					"to_port": 2
+					"to_port": 1
 				},
 				{
 					"from": "Inputs",
 					"from_port": 11,
 					"to": "HexDither",
-					"to_port": 3
+					"to_port": 2
 				},
 				{
 					"from": "Inputs",
 					"from_port": 12,
 					"to": "HexDither",
-					"to_port": 4
+					"to_port": 3
 				},
 				{
 					"from": "Inputs",
 					"from_port": 13,
 					"to": "HexDither",
-					"to_port": 5
+					"to_port": 4
 				},
 				{
 					"from": "Inputs",
 					"from_port": 14,
 					"to": "HexDither",
-					"to_port": 7
+					"to_port": 6
 				},
 				{
 					"from": "Inputs",
 					"from_port": 15,
 					"to": "HexDither",
-					"to_port": 8
+					"to_port": 7
 				},
 				{
 					"from": "Inputs",
 					"from_port": 16,
 					"to": "HexDither",
-					"to_port": 10
+					"to_port": 9
 				},
 				{
 					"from": "HexDither",
@@ -222,8 +222,6 @@
 				{
 					"data": {
 						"parameters": {
-							"Color 0": 0,
-							"Color 1": 1,
 							"Control": 1,
 							"Gamma": 1.0,
 							"Invert": 1,
@@ -365,20 +363,14 @@
 				"type": 1
 			},
 			{
-				"description": "Line color: 0 black, 1 white, 2 Input, 3 Color Texture",
-				"label": "Line Color",
-				"max": 1.0,
-				"min": 0.0,
-				"step": 1.0,
-				"type": 0
+				"description": "The lines (black if unwired)",
+				"label": "Texture 0",
+				"type": 2
 			},
 			{
-				"description": "Background: 0 black, 1 white, 2 Input, 3 Color Texture",
-				"label": "Background",
-				"max": 1.0,
-				"min": 0.0,
-				"step": 1.0,
-				"type": 0
+				"description": "The background (white if unwired)",
+				"label": "Texture 1",
+				"type": 2
 			},
 			{
 				"description": "1 or 0 flips which areas get dense lines",

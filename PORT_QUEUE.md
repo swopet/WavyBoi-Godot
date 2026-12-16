@@ -46,8 +46,9 @@ Old shaders (from the earlier comparison; order open):
      Max Radius 6. Added Color mode, Gain, Min/Max Radius, Curve, Falloff as inputs.
 2. **Hemiarcs** (sketch `bw_hemiarcs`) · `done`
    - Nested black/white half-discs rotating with eased motion while shrinking inward, looping.
-   - Ported: shader `GraphNodes/Shaders/Hemiarcs`, in Patterns. Inputs Phase (runs on its own,
-     or wire Beat Phase), Speed, Rings, Stagger, Reverse Every, Line Width, Line Color, Color 0/1.
+   - Ported: shader `GraphNodes/Shaders/BwHemiArcs` (renamed from Hemiarcs), in Patterns. Inputs
+     Phase (runs on its own, or wire Beat Phase), Speed, Rings, Stagger, Reverse Every, Line Width,
+     Line Color, Color 0/1, Texture 0/1 (fill the halves in place of the colours when wired).
    - Matches the sketch's saved frames pixel for pixel at 7 points in the cycle; loops seamlessly;
      on wide frames the rings continue past the short side.
 3. **Contour Lines** (sketch `prog_lines`) · `done`

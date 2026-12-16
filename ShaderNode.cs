@@ -200,9 +200,23 @@ public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, I
 		};
 	}
 
+	/// <summary>
+	/// For a save made before this shader's inputs changed: old input port -> new port (-1 drops
+	/// the wire). Null when the save already has the current inputs. Set by Load.
+	/// </summary>
+	public int[] LegacyInputPorts { get; private set; }
+
+	/// <summary>Override to recognise an older save from its saved values and give its port map.</summary>
+	protected virtual int[] GetLegacyInputPorts(Godot.Collections.Dictionary values) => null;
+
+	/// <summary>Where a saved wire into input port <paramref name="port"/> goes now (-1 = nowhere).</summary>
+	public int MapSavedInputPort(int port) =>
+		LegacyInputPorts == null ? port : port < LegacyInputPorts.Length ? LegacyInputPorts[port] : -1;
+
 	public virtual void Load(Godot.Collections.Dictionary data)
 	{
 		var values = (Godot.Collections.Dictionary)data["parameters"];
+		LegacyInputPorts = GetLegacyInputPorts(values);
 		foreach (var param in Parameters)
 		{
 			// Saved before colour blends defaulted to OKLab: keep the plain RGB look it was made with

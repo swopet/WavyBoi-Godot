@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://cpk3wxyfoqd2x" path="res://ShaderNode.tscn" id="1_hemiarcs"]
-[ext_resource type="Script" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.cs" id="2_hemiarcs"]
-[ext_resource type="Shader" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.gdshader" id="3_hemiarcs"]
+[ext_resource type="Script" path="res://GraphNodes/Shaders/BwHemiArcs/BwHemiArcs.cs" id="2_hemiarcs"]
+[ext_resource type="Shader" path="res://GraphNodes/Shaders/BwHemiArcs/BwHemiArcs.gdshader" id="3_hemiarcs"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_hemiarcs"]
 viewport_path = NodePath("PreviewPanel/TextureRect/SubViewport")
@@ -10,8 +10,8 @@ viewport_path = NodePath("PreviewPanel/TextureRect/SubViewport")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hemiarcs"]
 shader = ExtResource("3_hemiarcs")
 
-[node name="Hemiarcs" unique_id=1923374661 instance=ExtResource("1_hemiarcs")]
-title = "Hemiarcs"
+[node name="BwHemiArcs" unique_id=1923374661 instance=ExtResource("1_hemiarcs")]
+title = "BwHemiArcs"
 script = ExtResource("2_hemiarcs")
 Shader = ExtResource("3_hemiarcs")
 

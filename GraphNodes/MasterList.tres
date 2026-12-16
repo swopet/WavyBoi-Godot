@@ -33,7 +33,7 @@
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/Register/RegisterNode.tscn" id="37_register"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Primitives/ImageSequence/ImageSequenceNode.tscn" id="38_imageseq"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/BrightnessBloom/BrightnessBloom.tscn" id="39_bloom"]
-[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/Hemiarcs/Hemiarcs.tscn" id="40_hemiarcs"]
+[ext_resource type="PackedScene" path="res://GraphNodes/Shaders/BwHemiArcs/BwHemiArcs.tscn" id="40_hemiarcs"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/ContourLines/ContourLines.tscn" id="41_contourlines"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/HexDitherSpiral/HexDitherSpiral.tscn" id="42_hexditherspiral"]
 [ext_resource type="PackedScene" path="res://GraphNodes/Shaders/RingWarp/RingWarp.tscn" id="43_ringwarp"]
@@ -101,7 +101,7 @@ Shaders = Dictionary[String, PackedScene]({
 "MappedHueShift": ExtResource("19_mappedhueshift"),
 "MotionExtract": ExtResource("20_motionextract"),
 "BrightnessBloom": ExtResource("39_bloom"),
-"Hemiarcs": ExtResource("40_hemiarcs"),
+"BwHemiArcs": ExtResource("40_hemiarcs"),
 "ContourLines": ExtResource("41_contourlines"),
 "HexDitherSpiral": ExtResource("42_hexditherspiral"),
 "RingWarp": ExtResource("43_ringwarp"),

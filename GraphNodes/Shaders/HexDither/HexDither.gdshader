@@ -1,22 +1,22 @@
 shader_type canvas_item;
 // Ported from the web app's hex_frag_shader: a nested hexagon line pattern whose subdivision
 // level and line opening follow the brightness of the Input image, so the image comes out as a
-// dithered hex drawing. Lines are drawn in Color 0 over a background of Color 1, each one of
-// 0 black, 1 white, 2 the Input colour, 3 the Color Texture (the Input when that isn't wired).
+// dithered hex drawing. Lines are drawn in Texture 0 (black if unwired) over Texture 1
+// (white if unwired); wire the Input into either for the web app's image-coloured look.
 // Hex grid maths after https://www.redblobgames.com/grids/hexagons/.
 
 uniform vec2 viewport_size = vec2(1920.0, 1080.0);
-uniform sampler2D texture0 : filter_linear, repeat_disable; // drives the pattern (the web app blurred it first)
+uniform sampler2D source : filter_linear, repeat_disable; // drives the pattern (the web app blurred it first)
+uniform bool use_source;
+uniform sampler2D texture0 : filter_linear, repeat_disable; // the lines (black if unwired)
 uniform bool use_texture0;
-uniform sampler2D texture1 : filter_linear, repeat_disable; // colour source for option 3 (the web app's unblurred image)
+uniform sampler2D texture1 : filter_linear, repeat_disable; // the background (white if unwired)
 uniform bool use_texture1;
 uniform float min_size = 6.0;   // side length of the smallest hexes, in pixels
 uniform int steps = 6;          // subdivision levels, up to MAX_STEPS
 uniform float line_width = 2.0;
 uniform float line_fade = 12.0;
 uniform float gamma = 1.0;
-uniform int color0 = 3;
-uniform int color1 = 0;
 uniform int control = 1;        // 0 luminance, 1 brightness
 uniform int invert = 1;
 #include "res://GraphNodes/Shaders/ColorBlend.gdshaderinc"
@@ -165,18 +165,9 @@ float hex_grid(vec2 p, float d_in, float div_size, float num_steps)
 	return d;
 }
 
-vec4 pick_color(int choice, vec4 input_color, vec4 second_color)
-{
-	if (choice == 0) return vec4(0.0, 0.0, 0.0, 1.0);
-	if (choice == 1) return vec4(1.0);
-	if (choice == 2) return input_color;
-	return second_color;
-}
-
 void fragment()
 {
-	vec4 input_color = use_texture0 ? texture(texture0, UV) : vec4(0.0, 0.0, 0.0, 1.0);
-	vec4 second_color = use_texture1 ? texture(texture1, UV) : input_color;
+	vec4 input_color = use_source ? texture(source, UV) : vec4(0.0, 0.0, 0.0, 1.0);
 	vec3 lin = pow(max(input_color.rgb, vec3(0.0)), vec3(gamma));
 	float luminance = dot(lin, vec3(0.22, 0.71, 0.07));
 	float brightness = dot(lin, vec3(1.0 / 3.0));
@@ -186,7 +177,7 @@ void fragment()
 	vec2 p = vec2(UV.x, 1.0 - UV.y) * viewport_size;
 	float num_steps = float(clamp(steps, 1, MAX_STEPS));
 	float val = hex_grid(p, clamp(prog, 0.0, 1.0), max(min_size, 0.5), num_steps);
-	vec4 col0 = pick_color(color0, input_color, second_color);
-	vec4 col1 = pick_color(color1, input_color, second_color);
+	vec4 col0 = use_texture0 ? texture(texture0, UV) : vec4(0.0, 0.0, 0.0, 1.0);
+	vec4 col1 = use_texture1 ? texture(texture1, UV) : vec4(1.0);
 	COLOR = blend_colors(col0, col1, smoothstep(line_width / 2.0, line_width / 2.0 + line_fade, val));
 }

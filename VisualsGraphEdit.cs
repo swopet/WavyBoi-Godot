@@ -46,6 +46,7 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 	private static readonly System.Collections.Generic.Dictionary<string, string> LegacyTypeKeys = new()
 	{
 		["SubGraph"] = ModuleType, ["SubGraphInputs"] = InputsType, ["SubGraphOutputs"] = OutputsType,
+		["Shader/Hemiarcs"] = ShaderPrefix + "BwHemiArcs", // renamed Dec 2026
 	};
 	private const string PrimitivePrefix = "Primitive/";
 	private const string ShaderPrefix = "Shader/";
@@ -806,8 +807,11 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		}
 		foreach (Godot.Collections.Dictionary c in (Godot.Collections.Array)graph["connections"])
 		{
-			if (names.TryGetValue((string)c["from"], out var from) && names.TryGetValue((string)c["to"], out var to))
-				ConnectNode(from, (int)c["from_port"], to, (int)c["to_port"]);
+			if (!names.TryGetValue((string)c["from"], out var from) || !names.TryGetValue((string)c["to"], out var to)) continue;
+			int toPort = (int)c["to_port"];
+			// A shader whose inputs changed since the file was saved
+			if (GetNodeOrNull(to.ToString()) is ShaderNode shader) toPort = shader.MapSavedInputPort(toPort);
+			if (toPort >= 0) ConnectNode(from, (int)c["from_port"], to, toPort);
 		}
 		ReorderNodesByConnections();
 	}

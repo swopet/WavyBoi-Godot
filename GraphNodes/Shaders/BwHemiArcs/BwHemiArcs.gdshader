@@ -1,7 +1,7 @@
 shader_type canvas_item;
-// Ported from the Processing sketch "bw_hemiarcs": nested discs, each half Color 0 and half
-// Color 1 (alternating ring to ring), shrinking inward by one ring per cycle while each turns
-// half a revolution, so every cycle ends where the next begins. The turn is eased, and inner
+// Ported from the Processing sketch "bw_hemiarcs": nested discs, each half Texture 0 (black if
+// unwired) and half Texture 1 (white if unwired), alternating ring to ring, shrinking inward by
+// one ring per cycle while each turns half a revolution, so every cycle ends where the next begins. The turn is eased, and inner
 // rings start later (Stagger). Every Nth ring turns the other way. Thin lines outline the rings
 // and each disc's dividing diameter, like the sketch's grey stroke.
 // The sketch drew the discs one over another; here each pixel works out which disc is on top.
@@ -13,8 +13,10 @@ uniform float stagger = 1.1;      // each ring inward eases this much later (1 =
 uniform int reverse_every = 5;    // every Nth ring turns the other way (0 = none)
 uniform float line_width = 1.0;   // in pixels; 0 hides the lines
 uniform vec4 line_color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
-uniform vec4 color0 : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform vec4 color1 : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform sampler2D texture0;
+uniform bool use_texture0;
+uniform sampler2D texture1;
+uniform bool use_texture1;
 #include "res://GraphNodes/Shaders/ColorBlend.gdshaderinc"
 
 
@@ -40,7 +42,9 @@ void fragment()
 	vec2 facing = vec2(cos(angle), sin(angle));
 	bool first_half = dot(p, facing) >= 0.0;
 	bool even = mod(i_f, 2.0) < 0.5;
-	vec4 col = (first_half == even) ? color1 : color0;
+	vec4 c0 = use_texture0 ? texture(texture0, UV) : vec4(0.0, 0.0, 0.0, 1.0);
+	vec4 c1 = use_texture1 ? texture(texture1, UV) : vec4(1.0);
+	vec4 col = (first_half == even) ? c1 : c0;
 
 	if (line_width > 0.0)
 	{
