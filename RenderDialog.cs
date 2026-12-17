@@ -55,6 +55,7 @@ public partial class RenderDialog : Window
 		videoName = GraphIO.SanitizeName(projectName ?? "Untitled") + ".mp4";
 		Title = "Render";
 		Size = new Vector2I(560, 300);
+		WrapControls = true;   // grow to fit the rows, so the buttons are never cut off
 		InitialPosition = WindowInitialPosition.CenterMainWindowScreen;
 		CloseRequested += () => { if (pid < 0) QueueFree(); else status.Text = "Cancel the render before closing."; };
 		if (settings.Folder == "")
