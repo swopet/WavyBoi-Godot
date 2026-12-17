@@ -886,6 +886,9 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 	{
 		if (Engine.IsEditorHint()) return;
 		PropagateDataThroughGraph();
+		// Shader nodes feeding something redraw every frame, on screen or not (see ShaderNode.SetOutputUsed)
+		var feeding = GetConnectionList().Select(c => (StringName)c["from_node"]).ToHashSet();
+		foreach (var shader in GetChildren().OfType<ShaderNode>()) shader.SetOutputUsed(feeding.Contains(shader.Name));
 	}
 
 	/// <summary>

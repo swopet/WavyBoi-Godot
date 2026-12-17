@@ -68,6 +68,19 @@ public partial class ShaderNode : GraphNode, IGraphNode, IResolutionDependent, I
 		UpdateShaderMaterial();
 	}
 
+	/// <summary>
+	/// Whether this node's image is used elsewhere (its output is wired). Godot's default only redraws a
+	/// viewport while something on screen shows it, so a node scrolled out of view or with its
+	/// preview hidden would stop updating, or update every other frame, for whatever it feeds.
+	/// Wired nodes (and every node while rendering) redraw each frame; unwired ones only when seen.
+	/// </summary>
+	public void SetOutputUsed(bool used)
+	{
+		var mode = used || RenderMode.Active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.WhenVisible;
+		var viewport = GetPreviewSubViewport();
+		if (viewport.RenderTargetUpdateMode != mode) viewport.RenderTargetUpdateMode = mode;
+	}
+
 	private SubViewport GetPreviewSubViewport()
 	{
 		return GetNode<PanelContainer>(PreviewPanelPath).GetChild(0).GetChild(0) as SubViewport;

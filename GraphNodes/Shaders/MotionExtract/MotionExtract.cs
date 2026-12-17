@@ -6,8 +6,10 @@ using System.Collections.Generic;
 /// Motion extraction: blends the current Source frame (at 50%) with an inverted copy of the
 /// frame from N frames ago (at 50%). With the default Add mode, anything that hasn't moved
 /// cancels out to flat grey and only the changes stand out.
-/// Keeps its own ring of past frames; before N frames have played it uses the oldest one it has
-/// (frame X-N clamps to frame 0).
+/// Keeps its own ring of past frames; until N frames have played there is no frame X-N, so it
+/// compares the current frame with itself and the effect cancels out (as if nothing had moved). Each frame's Source is copied on the GPU after the frame is
+/// drawn (GpuTextureCopy), so "N frames back" is exact whatever order Godot draws viewports in;
+/// without a RenderingDevice it falls back to capture viewports.
 /// </summary>
 public partial class MotionExtract : ShaderNode
 {
@@ -32,6 +34,13 @@ public partial class MotionExtract : ShaderNode
 	private Vector2I resolution = new(1920, 1080);
 	private Texture2D lastSource;
 
+	// GPU copies: copies[i] holds the Source of frame written - (count - 1) + ... (a ring)
+	private readonly List<GpuTextureCopy> copies = new();
+	private long written;            // frames copied so far into the ring
+	private int copiesValid;         // how many ring slots hold frames of the current Source
+	private Texture2D copySource;    // the Source to copy after this frame is drawn
+	private readonly bool useCopies = GpuTextureCopy.Supported;
+
 	public override void _Ready()
 	{
 		source = new Parameter { Name = "Source", Type = SlotType.Texture, ShaderParameterName = "texture0", Description = "Video to pull motion out of" };
@@ -45,6 +54,43 @@ public partial class MotionExtract : ShaderNode
 		historyHolder = new Node { Name = "History" };
 		GetNode(PreviewPanelPath).AddChild(historyHolder);
 		blendModeLabel = GetChild(3).GetChild(0) as Label; // row for parameter 2
+		if (useCopies) RenderingServer.FramePostDraw += CopySource;
+	}
+
+	public override void _ExitTree()
+	{
+		if (useCopies) RenderingServer.FramePostDraw -= CopySource;
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete) foreach (var c in copies) c.Dispose();
+	}
+
+	private void CopySource()
+	{
+		if (copySource == null || !IsInstanceValid(copySource) || copies.Count == 0) return;
+		if (copies[(int)(written % copies.Count)].CopyFrom(copySource))
+		{
+			written++;
+			copiesValid = Math.Min(copiesValid + 1, copies.Count);
+		}
+	}
+
+	// Frame X-N from the ring (the newest copy is last frame's Source); the current frame until N are held
+	private Texture2D DelayedFromCopies(Texture2D current, int n)
+	{
+		copySource = current;
+		if (current == null || n <= 0) return current;
+		if (copies.Count < n)
+		{
+			while (copies.Count < n) copies.Add(new GpuTextureCopy());
+			copiesValid = 0;   // the ring's order changed
+			written = 0;
+		}
+		if (copiesValid < n) return current;
+		long wanted = written - n;                           // newest copy (written - 1) is frame X-1
+		return copies[(int)(wanted % copies.Count)].Texture ?? current;
 	}
 
 	public override void SetResolution(Vector2I newResolution)
@@ -98,20 +144,22 @@ public partial class MotionExtract : ShaderNode
 		{
 			// New or unplugged source: old frames belong to something else
 			framesCaptured = 0;
+			copiesValid = 0;
 			lastSource = current;
 		}
 
 		Texture2D delayed = current;
-		if (current != null && n > 0)
+		if (useCopies) delayed = DelayedFromCopies(current, n);
+		else if (current != null && n > 0)
 		{
 			EnsureCapacity(n);
 			writeIndex = (writeIndex + 1) % history.Count;
 			captures[writeIndex].Texture = current;
 			history[writeIndex].RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
 			framesCaptured = Math.Min(framesCaptured + 1, history.Count);
-			// Frame X-N, clamped to the oldest captured frame; k == 0 means nothing older yet
-			int k = Math.Min(n, framesCaptured - 1);
-			if (k > 0) delayed = history[(writeIndex - k + history.Count) % history.Count].GetTexture();
+			// Frame X-N; until it exists, the current frame (so the effect cancels out)
+			int k = n;
+			if (framesCaptured - 1 >= n) delayed = history[(writeIndex - k + history.Count) % history.Count].GetTexture();
 		}
 
 		if (_shaderMaterial != null)

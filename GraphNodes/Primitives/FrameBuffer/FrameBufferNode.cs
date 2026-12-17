@@ -4,8 +4,11 @@ using System;
 /// <summary>
 /// Outputs the texture it received on the previous frame, so a pipeline can feed its own
 /// output back into its input. Loops in the graph are only allowed through one of these.
-/// Two viewports take turns: each frame one captures the input while the other (holding
-/// last frame's capture) is the output, so nothing ever samples the viewport it's drawing.
+/// After each frame is drawn, the input is copied on the GPU (GpuTextureCopy), so the output is
+/// always exactly one frame old. (Capturing with a viewport during the frame instead depended on
+/// which viewport Godot drew first: drawn before its input, the loop ran two frames behind and
+/// the even and odd frames became two separate feedback trails that flickered.)
+/// Without a RenderingDevice (the Compatibility renderer) it falls back to two capture viewports.
 /// </summary>
 public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDependent, ISerializableNode, IDescribedInputs, IFeedbackNode
 {
@@ -18,6 +21,7 @@ public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDepende
 	private Texture2D input;
 	private TextureRect preview;
 	private CheckButton holdButton;
+	private readonly GpuTextureCopy copy = GpuTextureCopy.Supported ? new GpuTextureCopy() : null;
 
 	public bool Hold
 	{
@@ -69,11 +73,29 @@ public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDepende
 		SetSlotEnabledRight(0, true);
 		SetSlotTypeRight(0, (int)SlotType.Texture);
 		preview.Texture = ReadViewport.GetTexture();
+		if (copy != null) RenderingServer.FramePostDraw += CopyInput;
+	}
+
+	public override void _ExitTree()
+	{
+		if (copy != null) RenderingServer.FramePostDraw -= CopyInput;
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete) copy?.Dispose();
+	}
+
+	// This frame's input, now that it's drawn, becomes next frame's output
+	private void CopyInput()
+	{
+		if (Hold || input == null || !IsInstanceValid(input)) return;
+		if (copy.CopyFrom(input)) preview.Texture = copy.Texture;
 	}
 
 	public override void _Process(double delta)
 	{
-		if (Engine.IsEditorHint() || Hold) return;
+		if (Engine.IsEditorHint() || Hold || copy != null) return;
 		// Last frame's capture becomes the output; the other viewport captures this frame's input
 		writeIndex = 1 - writeIndex;
 		captures[writeIndex].Texture = input;
@@ -84,6 +106,7 @@ public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDepende
 	/// <summary>Blank both frames (the input is captured again from the next frame).</summary>
 	public void Clear()
 	{
+		copy?.Clear();
 		for (int i = 0; i < 2; i++)
 		{
 			captures[i].Texture = null;
@@ -96,7 +119,8 @@ public partial class FrameBufferNode : GraphNode, IGraphNode, IResolutionDepende
 		foreach (var viewport in viewports) viewport.Size = resolution;
 	}
 
-	Variant IGraphNode.GetOutputData(int outputSlot) => outputSlot == 0 ? ReadViewport.GetTexture() : default;
+	Variant IGraphNode.GetOutputData(int outputSlot) =>
+		outputSlot != 0 ? default : copy == null ? ReadViewport.GetTexture() : copy.Texture;
 
 	void IGraphNode.SetInputData(int inputSlot, Variant data)
 	{
