@@ -197,7 +197,8 @@ public partial class Controller : Control
 		graph.LoadGraph((Godot.Collections.Dictionary)project["graph"]);
 		ApplySettings((Godot.Collections.Dictionary)project["settings"]);
 		AddChild(new RenderRunner(
-			new RenderRunner.Job((string)job["out_dir"], (double)job["fps"], (double)job["start"], (double)job["end"], (string)job["progress_file"]),
+			new RenderRunner.Job((string)job["out_dir"], System.Math.Round((double)job["run_fps"]), (double)job["fps"], (double)job["start"], (double)job["end"], (string)job["progress_file"],
+				!job.ContainsKey("frames") || (bool)job["frames"], job.ContainsKey("mp4") && (string)job["mp4"] != "" ? (string)job["mp4"] : null),
 			() => graph.GetOutputTexture() as Texture2D));
 	}
 
