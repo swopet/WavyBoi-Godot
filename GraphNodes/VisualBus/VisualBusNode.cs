@@ -29,6 +29,40 @@ public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent
 	private float[] fadeTimes = [];  // Track elapsed time for each bus fade
 	private VisualBus priority_bus;
 
+	// ---- Bus cues: automation of the bus weights over time (see BusCues)
+	public System.Collections.Generic.List<BusCue> Cues { get; private set; } = new();
+	public bool CuesPlaying { get; private set; }
+	public double CueTime { get; private set; }
+	private float[] cueStartWeights;
+	public int BusCount => buses.Length;
+
+	public float[] CurrentWeights() => buses.Select(b => b.CurrentWeight).ToArray();
+
+	/// <summary>Run the cues from 0 s on the live output (rendering runs them on its own).</summary>
+	public void PlayCues()
+	{
+		if (Cues.Count == 0) return;
+		cueStartWeights = PaddedWeights();
+		CueTime = 0;
+		CuesPlaying = true;
+	}
+
+	/// <summary>Stop the live cue run; the buses stay where it left them.</summary>
+	public void StopCues() => CuesPlaying = false;
+
+	private float[] PaddedWeights()
+	{
+		var weights = new float[BusCue.MaxBuses];
+		for (int i = 0; i < buses.Length && i < weights.Length; i++) weights[i] = buses[i].TargetWeight;
+		return weights;
+	}
+
+	private void ApplyCues(double time)
+	{
+		var weights = BusCues.Evaluate(Cues, cueStartWeights, (float)time);
+		for (int i = 0; i < buses.Length && i < weights.Length; i++) CutToWeight(i, weights[i]);
+	}
+
 	private PackedScene VisualBusScene = ResourceLoader.Load<PackedScene>("res://GraphNodes/VisualBus/VisualBus.tscn");
 	// Called when the node enters the scene tree for the first time.
 	public override void _Ready()
@@ -43,6 +77,10 @@ public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent
 		busIndices[buses[0].Bus] = 0;
 		buses[0].Bus.UpdateWeight(1.0f);
 		GetNode<LineEdit>(FadeSpeedLineEditPath).Text = fadeTime.ToString();
+
+		var cuesButton = new Button { Text = "Cues…", TooltipText = "Automate the bus weights over time (for renders, or Play to preview)" };
+		cuesButton.Pressed += () => GetTree().Root.AddChild(new BusCuesWindow(this));
+		GetNode("ControlsHBox").AddChild(cuesButton);
 	}
 
 	public void SetResolution(Vector2I resolution)
@@ -228,6 +266,7 @@ public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent
 			["priority"] = priority_bus == null ? -1 : busIndices[priority_bus],
 			["fade_time"] = fadeTime,
 			["exclusive"] = exclusive,
+			["cues"] = new Godot.Collections.Array(Cues.Select(c => Variant.From(c.Save()))),
 		};
 	}
 
@@ -246,6 +285,10 @@ public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent
 		for (int i = 0; i < count; i++) CutToWeight(i, (float)weights[i]);
 		int priority = (int)data["priority"];
 		priority_bus = priority >= 0 && priority < buses.Length ? buses[priority].Bus : null;
+		CuesPlaying = false;
+		Cues = data.ContainsKey("cues")
+			? ((Godot.Collections.Array)data["cues"]).Select(c => BusCue.Load((Dictionary)c)).ToList()
+			: new();
 	}
 
 	public void OnExclusiveButtonToggled(bool pressed)
@@ -263,6 +306,18 @@ public partial class VisualBusNode : GraphNode, IGraphNode, IResolutionDependent
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
 	{
+		if (RenderMode.Active && Cues.Count > 0)
+		{
+			// Renders run the cues from the project's saved mix at 0 s
+			cueStartWeights ??= PaddedWeights();
+			ApplyCues(RenderMode.Time);
+		}
+		else if (CuesPlaying)
+		{
+			CueTime += delta;
+			ApplyCues(CueTime);
+			if (CueTime >= BusCues.Length(Cues)) CuesPlaying = false;
+		}
 		float totalWeight = 0.0f;
 		for (int i = 0; i < buses.Length; i++)
 		{
