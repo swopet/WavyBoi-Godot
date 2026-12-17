@@ -330,6 +330,22 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode, IDesc
 		long due = shownSerial < 0 ? 0 : (long)Math.Floor(clock * fps);
 
 		var frame = decoder.TakeLatest(due);
+		if (RenderMode.Active && !Paused)
+		{
+			// Rendering doesn't keep real time: wait for exactly the frame this moment needs
+			var waited = System.Diagnostics.Stopwatch.StartNew();
+			while ((frame?.Serial ?? shownSerial) < due && decoder.Error == null
+				&& !(decoder.Ended && !decoder.HasQueuedFrames) && waited.Elapsed.TotalSeconds < 20)
+			{
+				System.Threading.Thread.Sleep(1);
+				var next = decoder.TakeLatest(due);
+				if (next != null)
+				{
+					if (frame != null) decoder.Recycle(frame);
+					frame = next;
+				}
+			}
+		}
 		if (frame != null)
 		{
 			Upload(frame);
@@ -337,7 +353,7 @@ public partial class VideoNode : GraphNode, IGraphNode, ISerializableNode, IDesc
 			ShownTime = frame.Time;
 			decoder.Recycle(frame);
 		}
-		else if (due > shownSerial + 1)
+		else if (due > shownSerial + 1 && !RenderMode.Active)
 		{
 			// Decoding is behind: hold the clock at the next frame instead of jumping ahead later
 			clock = (shownSerial + 1) / fps;

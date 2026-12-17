@@ -19,6 +19,7 @@ public partial class Controller : Control
 	[Export] NodePath ProjectMenuPath;
 	private GraphNavigator _navigator;
 	private string _projectName = null; // null until the project is saved or opened
+	private RenderDialog.Settings _renderSettings = new();
 	private Window DisplayWindow = null;
 	[Export] NodePath AudioFileHBoxPath;
 	private AudioStreamPlayer _audioPlayer = null; // plays the mic or the audio file while audio is on
@@ -181,6 +182,31 @@ public partial class Controller : Control
 		GetNode<VisualsGraphEdit>(GraphEditPath).spectrum = GetNode<Spectrum>(SpectrumPath);
 		// Initialize fields with the selected monitor's resolution and size the graph to match
 		UpdateOutputResolution();
+
+		// Started by the Render dialog: load the job's project and render it
+		var userArgs = OS.GetCmdlineUserArgs();
+		int jobArg = System.Array.IndexOf(userArgs, "--render-job");
+		if (jobArg >= 0 && jobArg + 1 < userArgs.Length) StartRenderJob(userArgs[jobArg + 1]);
+	}
+
+	private void StartRenderJob(string jobPath)
+	{
+		var job = Json.ParseString(FileAccess.GetFileAsString(jobPath)).AsGodotDictionary();
+		var project = (Godot.Collections.Dictionary)job["project"];
+		var graph = GetNode<VisualsGraphEdit>(GraphEditPath);
+		graph.LoadGraph((Godot.Collections.Dictionary)project["graph"]);
+		ApplySettings((Godot.Collections.Dictionary)project["settings"]);
+		AddChild(new RenderRunner(
+			new RenderRunner.Job((string)job["out_dir"], (double)job["fps"], (double)job["start"], (double)job["end"], (string)job["progress_file"]),
+			() => graph.GetOutputTexture() as Texture2D));
+	}
+
+	private void OpenRenderDialog()
+	{
+		var graph = GetNode<VisualsGraphEdit>(GraphEditPath);
+		var bus = graph.GetChildren().OfType<VisualBusNode>().FirstOrDefault();
+		GetTree().Root.AddChild(new RenderDialog(_renderSettings, GetProjectData, graph.OutputResolution,
+			bus == null ? 0 : BusCues.Length(bus.Cues), _projectName));
 	}
 
 	private bool UsingAudioFile => GetNode<OptionButton>(AudioSelectPath).Selected == NoInputDeviceIndex;
@@ -405,7 +431,7 @@ public partial class Controller : Control
 
 	// ---- Projects: the whole graph (with nested modules), the output bus and settings
 
-	private enum ProjectMenuId { New, Save, SaveAs }
+	private enum ProjectMenuId { New, Save, SaveAs, Render }
 
 	private void SetupProjectMenu()
 	{
@@ -420,6 +446,7 @@ public partial class Controller : Control
 					break;
 				case ProjectMenuId.Save: SaveProject(); break;
 				case ProjectMenuId.SaveAs: SaveProjectAs(); break;
+				case ProjectMenuId.Render: OpenRenderDialog(); break;
 			}
 		};
 		UpdateProjectTitle();
@@ -446,6 +473,8 @@ public partial class Controller : Control
 		popup.AddSubmenuNodeItem("Open", openMenu);
 		popup.AddItem("Save   (Ctrl+S)", (int)ProjectMenuId.Save);
 		popup.AddItem("Save As…", (int)ProjectMenuId.SaveAs);
+		popup.AddSeparator();
+		popup.AddItem("Render…", (int)ProjectMenuId.Render);
 	}
 
 	private void UpdateProjectTitle()
@@ -538,11 +567,13 @@ public partial class Controller : Control
 			["width"] = int.Parse(_lastValidWidth),
 			["height"] = int.Parse(_lastValidHeight),
 			["audio_file"] = _audioFilePath ?? "",
+			["render"] = _renderSettings.Save(),
 		};
 	}
 
 	private void ApplySettings(Godot.Collections.Dictionary settings)
 	{
+		_renderSettings = settings.ContainsKey("render") ? RenderDialog.Settings.Load((Godot.Collections.Dictionary)settings["render"]) : new();
 		if (settings.ContainsKey("width") && settings.ContainsKey("height"))
 		{
 			string width = ((int)settings["width"]).ToString();
