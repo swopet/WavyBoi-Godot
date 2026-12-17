@@ -851,6 +851,17 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 			AddValidConnectionType((int)SlotType.Generic, (int)slotType);
 			AddValidConnectionType((int)slotType, (int)SlotType.Generic);
 		}
+		// Whole numbers into Float inputs, but only where the node says it reads them as floats
+		// (checked in _IsNodeHoverValid)
+		AddValidConnectionType((int)SlotType.Integer, (int)SlotType.Float);
+	}
+
+	public override bool _IsNodeHoverValid(StringName fromNode, int fromPort, StringName toNode, int toPort)
+	{
+		if (GetNodeOrNull(fromNode.ToString()) is not GraphNode from || GetNodeOrNull(toNode.ToString()) is not GraphNode to) return true;
+		if (from.GetOutputPortType(fromPort) == (int)SlotType.Integer && to.GetInputPortType(toPort) == (int)SlotType.Float)
+			return to is FormulaNode;
+		return true;
 	}
 
 	private void PopulateTypeNames()
