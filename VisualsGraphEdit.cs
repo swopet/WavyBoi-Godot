@@ -302,6 +302,9 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		AddAction(menu, "Copy   (Ctrl+C)", () => CopySelection(), disabled: !anySelected);
 		AddAction(menu, "Paste   (Ctrl+V)", () => PasteClipboard(spawnPosition), disabled: ReadClipboard() == null);
 		AddAction(menu, "Duplicate   (Ctrl+D)", () => DuplicateSelection(), disabled: !anySelected);
+		menu.AddSeparator();
+		AddAction(menu, "Arrange Graph   (Ctrl+L)", ArrangeGraph);
+		AddAction(menu, "Undo Arrange", UndoArrange, disabled: !CanUndoArrange);
 
 		menu.IdPressed += id => actions[(int)id]();
 		menu.PopupHide += menu.QueueFree;
@@ -392,6 +395,11 @@ public partial class VisualsGraphEdit : Godot.GraphEdit
 		if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.G, CtrlPressed: true })
 		{
 			CollapseSelectionToModule();
+			GetViewport().SetInputAsHandled();
+		}
+		else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.L, CtrlPressed: true })
+		{
+			ArrangeGraph();
 			GetViewport().SetInputAsHandled();
 		}
 	}
