@@ -13,6 +13,8 @@ public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, ID
     [Export] public GradientTexture2D gradientTexture;
     private int bands;
     GradientColorHBox[] colorHBoxes = [];
+    private bool collapsed;
+    private Button collapseButton;
     public override void _Ready()
     {
         bands = 1;
@@ -37,6 +39,45 @@ public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, ID
         GetNode<LineEdit>("GradientPreviewHBox/LineEdit").Text = bands.ToString();
         SetSlotEnabledRight(0, true);
         SetSlotTypeRight(0, (int)SlotType.Texture);
+
+        collapseButton = new Button { Flat = true, FocusMode = FocusModeEnum.None };
+        collapseButton.Pressed += () => SetCollapsed(!collapsed);
+        GetTitlebarHBox().AddChild(collapseButton);
+        SetCollapsed(false);
+    }
+
+    /// <summary>
+    /// Collapsed shows just the gradient preview; each colour row shrinks to a thin strip of its
+    /// colour instead of hiding, because a hidden row would shift the ports of the rows below it
+    /// and move their wires.
+    /// </summary>
+    public void SetCollapsed(bool value)
+    {
+        collapsed = value;
+        collapseButton.Text = collapsed ? "▸" : "▾";
+        collapseButton.TooltipText = collapsed ? "Show the colour controls" : "Collapse to the preview";
+        foreach (var name in new[] { "LineEdit", "Button", "SaveButton" })
+            GetNode<Control>("GradientPreviewHBox/" + name).Visible = !collapsed;
+        var preview = GetNode<TextureRect>("GradientPreviewHBox/TextureRect");
+        preview.SizeFlagsHorizontal = collapsed ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        preview.CustomMinimumSize = new Vector2(collapsed ? 120 : 80, collapsed ? 24 : 16);
+        foreach (var hbox in colorHBoxes) ApplyCollapsed(hbox);
+        // Shrink to fit (Size only grows on its own)
+        Size = Vector2.Zero;
+    }
+
+    private void ApplyCollapsed(GradientColorHBox hbox)
+    {
+        foreach (var control in new Control[] { hbox.colorPicker, hbox.deleteButton, hbox.upButton, hbox.downButton })
+            control.Visible = !collapsed;
+        var swatch = hbox.GetNodeOrNull<ColorRect>("Swatch");
+        if (swatch == null)
+        {
+            swatch = new ColorRect { Name = "Swatch", CustomMinimumSize = new Vector2(0, 8), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+            hbox.AddChild(swatch);
+        }
+        swatch.Visible = collapsed;
+        swatch.Color = hbox.colorPicker.Color;
     }
 
     private void ConnectSignals(GradientColorHBox hbox)
@@ -51,6 +92,7 @@ public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, ID
     {
         colorHBoxes = GetChildren().OfType<GradientColorHBox>().ToArray();
         gradient.Colors = colorHBoxes.Select(hbox => hbox.colorPicker.Color).ToArray();
+        if (collapseButton != null) foreach (var hbox in colorHBoxes) ApplyCollapsed(hbox);
         if (colorHBoxes.Length == 1)
         {
             gradient.Offsets = new float[] { 0.0f };
@@ -122,7 +164,7 @@ public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, ID
     {
         var colors = new Godot.Collections.Array();
         foreach (var hbox in colorHBoxes) colors.Add(GraphIO.ToArray(hbox.colorPicker.Color));
-        return new Godot.Collections.Dictionary { ["colors"] = colors, ["bands"] = bands };
+        return new Godot.Collections.Dictionary { ["colors"] = colors, ["bands"] = bands, ["collapsed"] = collapsed };
     }
 
     public void Load(Godot.Collections.Dictionary data)
@@ -139,6 +181,7 @@ public partial class GradientNode : GraphNode, IGraphNode, ISerializableNode, ID
         bands = Math.Max(1, (int)data["bands"]);
         GetNode<LineEdit>("GradientPreviewHBox/LineEdit").Text = bands.ToString();
         UpdateGradient();
+        if (data.ContainsKey("collapsed")) SetCollapsed((bool)data["collapsed"]);
     }
 
     Variant IGraphNode.GetOutputData(int outputSlot)
